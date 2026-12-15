@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santi - Comunicación AAC</title>
+  <style>
+    :root {
+      --bg: #0b132b;
+      --panel: #1c2541;
+      --card: #131c36;
+      --card-hover: #1b274b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1140px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      padding: 12px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #06202a;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 { font-size: 20px; line-height: 1.1; }
+    .status { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .status.warn { color: #fcd34d; }
+    .status.ok { color: #86efac; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-voice { background: var(--green); color: #052e16; }
+    .btn-voice.listening { background: var(--red); color: #fff; animation: pulse 1.2s infinite; }
+    .btn-speak { background: var(--accent); color: #06202a; }
+    .btn-clear { background: var(--red); color: #fff; }
+    .btn-undo { background: var(--amber); color: #271700; }
+    .btn-mode { background: #334155; color: #fff; }
+    .btn-mode.active { background: var(--purple); color: #fff; }
+    .btn-secondary { background: #263252; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.12); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .phrase-box {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .phrase-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .phrase-strip {
+      min-height: 76px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+
+    .chip {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .chip img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+
+    .phrase-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .cat-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .cat-btn.active {
+      background: var(--accent);
+      color: #06202a;
+      border-color: var(--accent);
+    }
+
+    .search-box {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      min-width: 210px;
+    }
+
+    .family-section {
+      display: none;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 16px;
+      padding: 14px 16px;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .family-section.open { display: flex; }
+
+    .family-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .box-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cat-list-chips, .samples-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .cat-manage-chip, .sample-pill {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
+    }
+
+    .tile-wrap { position: relative; display: flex; }
+
+    .tile {
+      width: 100%;
+      background: var(--card);
+      border: 3px solid #38bdf8;
+      border-radius: 18px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 154px;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .tile:hover { background: var(--card-hover); }
+    .tile .icon { font-size: 42px; line-height: 1; }
+    .tile .photo {
+      width: 88px;
+      height: 88px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+    }
+    .tile .label { font-size: 16px; font-weight: 800; line-height: 1.2; word-break: break-word; }
+
+    .train-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .tile-edit-actions {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .editing .tile-edit-actions { display: flex; }
+
+    .mini-btn { padding: 6px 9px; font-size: 12px; border-radius: 9px; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 560px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 700; color: #cbd5e1; }
+
+    input[type="text"], input[type="password"], input[type="url"], select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .media-box {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preview-row { display: flex; align-items: center; gap: 12px; }
+
+    .photo-preview {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-size: 32px;
+      flex-shrink: 0;
+    }
+
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .rec-indicator { font-size: 13px; color: #93c5fd; font-weight: 700; }
+
+    .note-help { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal">
+      <h2><span>☁️ Entrar a la nube</span></h2>
+      <div class="note-help">Cada persona del grupo entra con su propio correo. Al crear la cuenta, confirmá el correo que te llega antes de entrar.</div>
+      <div class="field">
+        <label for="loginEmail">Correo</label>
+        <input id="loginEmail" type="text" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="loginPass">Contraseña (mínimo 6 caracteres)</label>
+        <input id="loginPass" type="password" autocomplete="current-password" />
+      </div>
+      <div class="note-help" id="loginMsg" style="color:#fcd34d;"></div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="loginCancelBtn" type="button">Seguir sin nube</button>
+        <button class="btn-secondary" id="signupBtn" type="button">Crear cuenta</button>
+        <button class="btn-speak" id="loginBtn" type="button">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="appRoot">
+    <header>
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Santi</h1>
+          <div class="status" id="statusText">Listo · Salida siempre en voz clara</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn-voice" id="interpretBtn" type="button">🧠 INTERPRETAR VOZ</button>
+        <button class="btn-secondary" id="cloudBtn" type="button">☁️ Entrar a la nube</button>
+        <button class="btn-mode" id="familyBtn" type="button">⚙️ Modo Familia</button>
+      </div>
+    </header>
+
+    <section class="family-section" id="familySection">
+      <div class="family-top-row">
+        <div>
+          <strong>Modo Familia — Sincronización por tarjeta, Banco adulto y Respaldos</strong>
+          <div style="font-size: 12px; color: #e9d5ff;">
+            Claves: Exportar = <b>1</b> · Importar = <b>2</b> · Restaurar base = <b>3</b>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
+          <button class="btn-secondary" id="addAdultPackBtn" type="button">📦 Sumar pictogramas adulto</button>
+          <button class="btn-secondary" id="syncNowBtn" type="button">☁️ Sincronizar ahora</button>
+          <button class="btn-secondary" id="exportBtn" type="button">🔒 Exportar (1)</button>
+          <button class="btn-secondary" id="importBtn" type="button">🔒 Importar (2)</button>
+          <input type="file" id="importFileInput" accept="application/json" style="display:none;" />
+          <button class="btn-secondary" id="restoreBackupBtn" type="button">🔒 Restaurar última copia (3)</button>
+          <button class="btn-clear" id="resetTilesBtn" type="button">🔒 Restaurar base (3)</button>
+        </div>
+      </div>
+
+      <div class="box-card">
+        <strong style="font-size:14px;">👨‍👩‍👧 Grupo: quién puede ver y editar</strong>
+        <div class="note-help">Solo los responsables agregan personas. Los miembros ven y editan el tablero. Un responsable puede nombrar a otro.</div>
+        <div class="row-2">
+          <input id="inviteEmail" type="text" placeholder="correo@ejemplo.com" />
+          <div class="btn-group">
+            <button class="btn-speak mini-btn" id="inviteMemberBtn" type="button">+ Miembro</button>
+            <button class="btn-secondary mini-btn" id="inviteOwnerBtn" type="button">+ Responsable</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box-card">
+        <strong style="font-size:14px;">🔊 Voz clara de salida e IA asociada</strong>
+        <div class="row-2">
+          <div class="field">
+            <label for="voiceSelect">Voz clara (español)</label>
+            <select id="voiceSelect"></select>
+          </div>
+          <div class="field">
+            <label for="voiceRate">Velocidad de voz clara</label>
+            <select id="voiceRate">
+              <option value="0.85">Lenta y clara (0.85x)</option>
+              <option value="1" selected>Normal clara (1.0x)</option>
+              <option value="1.15">Ágil (1.15x)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-speak mini-btn" id="testClearVoiceBtn" type="button">▶️ Probar voz clara</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:4px 0;" />
+
+        <div class="note-help">
+          <strong>IA asociada (opcional):</strong> si conectás un servicio de IA, ayuda a interpretar mejor lo que dice Santi. La clave se guarda solo en este dispositivo y nunca se incluye en los respaldos.
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="aiEndpoint">URL de API de IA (opcional)</label>
+            <input id="aiEndpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" />
+          </div>
+          <div class="field">
+            <label for="aiModel">Modelo</label>
+            <input id="aiModel" type="text" placeholder="gpt-4o-mini" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="aiApiKey">API Key (guardada solo en este dispositivo)</label>
+            <input id="aiApiKey" type="password" placeholder="sk-..." />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button class="btn-secondary" id="saveAiConfigBtn" type="button">💾 Guardar ajuste de voz / IA</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:14px;">📁 Categorías</strong>
+          <div class="btn-group" style="flex:1; min-width:260px; justify-content:flex-end;">
+            <input id="newCatIcon" type="text" placeholder="Emoji (ej: 💼)" style="width:92px;" />
+            <input id="newCatName" type="text" placeholder="Nueva categoría..." style="flex:1; min-width:170px;" />
+            <button class="btn-speak mini-btn" id="addCategoryBtn" type="button">+ Agregar</button>
+          </div>
+        </div>
+        <div class="cat-list-chips" id="catManageList"></div>
+      </div>
+    </section>
+
+    <section class="phrase-box">
+      <div class="phrase-top">
+        <span>MI FRASE (SIEMPRE SE LEE EN VOZ CLARA)</span>
+        <span id="wordCount">0/8</span>
+      </div>
+      <div class="phrase-strip" id="phraseStrip">
+        <span style="color: var(--muted);">Tocá pictogramas o usá INTERPRETAR VOZ para que Santi arme su frase en voz clara</span>
+      </div>
+      <div class="phrase-actions">
+        <button class="btn-speak" id="speakBtn" type="button">🔊 HABLAR EN VOZ CLARA</button>
+        <button class="btn-undo" id="undoBtn" type="button">⬅️ Borrar último</button>
+        <button class="btn-clear" id="clearBtn" type="button">🗑️ Limpiar</button>
+      </div>
+    </section>
+
+    <div class="toolbar-row">
+      <nav class="categories" id="categoriesBar"></nav>
+      <input id="searchInput" class="search-box" type="search" placeholder="🔍 Buscar pictograma..." />
+    </div>
+
+    <main class="grid" id="grid"></main>
+  </div>
+
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <h2>
+        <span id="modalTitle">Editar pictograma</span>
+        <button class="btn-secondary mini-btn" id="closeModalBtn" type="button">✕</button>
+      </h2>
+
+      <div class="field">
+        <label for="tileText">Frase o palabra clara que dirá el sistema</label>
+        <input id="tileText" type="text" placeholder="Ej: Necesito tomar mi medicación, Voy a trabajar..." />
+      </div>
+
+      <div class="field">
+        <label for="tileAliases">Palabras o frases clave asociadas (separadas por coma)</label>
+        <input id="tileAliases" type="text" placeholder="Ej: pastilla, remedio, medicina" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="tileCategory">Categoría</label>
+          <select id="tileCategory"></select>
+        </div>
+        <div class="field">
+          <label for="tileColor">Color del borde</label>
+          <input id="tileColor" type="color" value="#38bdf8" style="height: 42px; width: 100%; border-radius: 10px; border: none; background: var(--card); padding: 4px;" />
+        </div>
+      </div>
+
+      <div class="media-box">
+        <label style="font-size: 13px; font-weight: 700; color: #cbd5e1;">Foto real (cámara / galería) o ícono</label>
+        <div class="preview-row">
+          <div class="photo-preview" id="mediaPreview">💬</div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+            <div class="btn-group">
+              <button class="btn-speak mini-btn" id="takePhotoBtn" type="button">📷 Sacar foto</button>
+              <button class="btn-secondary mini-btn" id="pickPhotoBtn" type="button">🖼️ Subir foto real</button>
+              <button class="btn-clear mini-btn" id="removePhotoBtn" type="button">Quitar foto</button>
+            </div>
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
+            <input type="file" id="galleryInput" accept="image/*" style="display:none;" />
+            <input id="tileIcon" type="text" placeholder="O escribí un emoji / símbolo (ej: 💊, 🚌, 🏠)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="media-box">
+        <label style="font-size: 13px; font-weight: 700; color: #cbd5e1;">🎙️ Grabaciones de referencia de Santi en esta tarjeta</label>
+        <div class="note-help">
+          Podés grabar y escuchar muestras de cómo suena Santi para esta tarjeta. Al interpretar, la app busca palabras o frases completas y lee siempre la <strong>frase clara</strong> en voz clara.
+        </div>
+        <div class="btn-group">
+          <button class="btn-voice mini-btn" id="recordSampleBtn" type="button">🎙️ Grabar muestra</button>
+          <button class="btn-clear mini-btn" id="stopSampleBtn" type="button" style="display:none;">⏹️ Detener</button>
+        </div>
+        <div class="rec-indicator" id="sampleRecStatus">Listo para grabar muestras</div>
+        <div class="samples-list" id="samplesList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelModalBtn" type="button">Cancelar</button>
+        <button class="btn-speak" id="saveTileBtn" type="button">💾 Guardar tarjeta</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendEmailVerification,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      collection,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      arrayUnion
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDv9g3juHE3PJonLIOKYvUqLw-2PL7sB-Q",
+      authDomain: "santi-app-f8245.firebaseapp.com",
+      projectId: "santi-app-f8245",
+      storageBucket: "santi-app-f8245.firebasestorage.app",
+      messagingSenderId: "691981623957",
+      appId: "1:691981623957:web:f5ba1872402a13bddab19c",
+      measurementId: "G-TG1BSY4S2Y"
+    };
+
+    // ---------- Constantes ----------
+    const DB_NAME = "SantiAAC_Adulto_v1";
+    // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
+    const DB_VERSION = 2;
+    const STORE_TILES = "tiles";
+    const STORE_META = "meta";
+    const STORE_BACKUPS = "backups";
+    const STORE_AI_CHATS = "aiChats"; // reservado para chats de respaldo de IA; ninguna función de restaurar lo toca
+    const SCHEMA_VERSION = 2;
+    // Documento del grupo en Firestore: santi_aac/{GROUP_ID}. Cada grupo tiene sus propios campos owners y members.
+    const GROUP_ID = "board_v1";
+    const MAX_AUTO_BACKUPS = 5;
+    const FIRESTORE_MAX_DOC_BYTES = 950000;
+    const CLOUD_DELETED_TILES_LIMIT = 1000;
+    const CLOUD_DELETED_CATS_LIMIT = 300;
+
+    const DEFAULT_CATEGORIES = [
+      { id: "hogar", icon: "🏠", name: "Hogar y rutina", builtIn: true },
+      { id: "salud", icon: "🩺", name: "Salud y medicación", builtIn: true },
+      { id: "trabajo", icon: "💼", name: "Trabajo y dinero", builtIn: true },
+      { id: "calle", icon: "🚌", name: "Transporte y calle", builtIn: true },
+      { id: "comida", icon: "🍽️", name: "Comidas y compras", builtIn: true },
+      { id: "familia", icon: "👥", name: "Familia y personas", builtIn: true },
+      { id: "estados", icon: "🧠", name: "Estados y respuestas", builtIn: true }
+    ];
+
+    const DEFAULT_TILES = [
+      { id: "h1", icon: "🚿", text: "Quiero ducharme", aliases: ["ducha", "bañarme", "agua caliente"], category: "hogar", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "h2", icon: "🚽", text: "Necesito ir al baño", aliases: ["baño", "sanitario"], category: "hogar", color: "#facc15", photo: null, voiceSamples: [] },
+      { id: "h3", icon: "🛏️", text: "Quiero descansar", aliases: ["descansar", "acostarme", "cansado", "sueño"], category: "hogar", color: "#a78bfa", photo: null, voiceSamples: [] },
+      { id: "h4", icon: "👕", text: "Quiero cambiarme de ropa", aliases: ["ropa", "vestirme", "cambiarme"], category: "hogar", color: "#60a5fa", photo: null, voiceSamples: [] },
+      { id: "h5", icon: "🌡️", text: "Tengo calor", aliases: ["calor", "ventilador", "aire"], category: "hogar", color: "#fb923c", photo: null, voiceSamples: [] },
+      { id: "h6", icon: "🧥", text: "Tengo frío", aliases: ["frio", "abrigo", "frazada"], category: "hogar", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "s1", icon: "💊", text: "Me toca mi medicación", aliases: ["medicina", "pastilla", "remedio", "medicacion"], category: "salud", color: "#f87171", photo: null, voiceSamples: [] },
+      { id: "s2", icon: "🤕", text: "Me duele la cabeza", aliases: ["cabeza", "dolor cabeza"], category: "salud", color: "#fb7185", photo: null, voiceSamples: [] },
+      { id: "s3", icon: "🫃", text: "Me duele el estómago", aliases: ["panza", "estomago", "barriga"], category: "salud", color: "#fb7185", photo: null, voiceSamples: [] },
+      { id: "s4", icon: "🩺", text: "Necesito ver al médico", aliases: ["medico", "doctor", "hospital", "clinica"], category: "salud", color: "#ef4444", photo: null, voiceSamples: [] },
+      { id: "s5", icon: "😮‍💨", text: "Necesito un respiro o pausa", aliases: ["pausa", "respiro", "tranquilo", "calma"], category: "salud", color: "#34d399", photo: null, voiceSamples: [] },
+      { id: "w1", icon: "💼", text: "Voy a trabajar", aliases: ["trabajo", "trabajar", "oficina", "taller"], category: "trabajo", color: "#818cf8", photo: null, voiceSamples: [] },
+      { id: "w2", icon: "💵", text: "Necesito dinero en efectivo", aliases: ["plata", "dinero", "efectivo", "billetes"], category: "trabajo", color: "#4ade80", photo: null, voiceSamples: [] },
+      { id: "w3", icon: "💳", text: "Voy a pagar con tarjeta", aliases: ["tarjeta", "debito", "credito", "pagar"], category: "trabajo", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "w4", icon: "📄", text: "Tengo un trámite pendiente", aliases: ["tramite", "documento", "papel", "turno"], category: "trabajo", color: "#fbbf24", photo: null, voiceSamples: [] },
+      { id: "t1", icon: "🚌", text: "Vamos en colectivo", aliases: ["colectivo", "bondi", "bus", "micro"], category: "calle", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "t2", icon: "🚕", text: "Necesitamos un taxi o remis", aliases: ["taxi", "remis", "auto", "vehiculo"], category: "calle", color: "#facc15", photo: null, voiceSamples: [] },
+      { id: "t3", icon: "🏠", text: "Quiero volver a casa", aliases: ["casa", "volver", "regresar"], category: "calle", color: "#a855f7", photo: null, voiceSamples: [] },
+      { id: "t4", icon: "🚶", text: "Salgamos a caminar", aliases: ["caminar", "pasear", "salir", "aire libre"], category: "calle", color: "#22c55e", photo: null, voiceSamples: [] },
+      { id: "c1", icon: "💧", text: "Quiero un vaso de agua", aliases: ["agua", "sed", "tomar agua"], category: "comida", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "c2", icon: "☕", text: "Quiero café o mate", aliases: ["cafe", "mate", "infusion"], category: "comida", color: "#d97706", photo: null, voiceSamples: [] },
+      { id: "c3", icon: "🍽️", text: "Tengo hambre, quiero comer", aliases: ["hambre", "comer", "comida", "cenar", "almorzar"], category: "comida", color: "#f472b6", photo: null, voiceSamples: [] },
+      { id: "c4", icon: "🛒", text: "Tenemos que hacer compras", aliases: ["compras", "supermercado", "almacen", "comprar"], category: "comida", color: "#4ade80", photo: null, voiceSamples: [] },
+      { id: "f1", icon: "👤", text: "Mamá", aliases: ["mama", "mami"], category: "familia", color: "#c084fc", photo: null, voiceSamples: [] },
+      { id: "f2", icon: "👤", text: "Papá", aliases: ["papa", "papi"], category: "familia", color: "#60a5fa", photo: null, voiceSamples: [] },
+      { id: "f3", icon: "👥", text: "Quiero hablar con mi familia", aliases: ["familia", "llamar", "visita", "parientes"], category: "familia", color: "#a855f7", photo: null, voiceSamples: [] },
+      { id: "f4", icon: "🤝", text: "Necesito ayuda", aliases: ["ayuda", "ayudame", "socorro", "asistencia"], category: "familia", color: "#f59e0b", photo: null, voiceSamples: [] },
+      { id: "e1", icon: "✅", text: "Sí, estoy de acuerdo", aliases: ["si", "dale", "de acuerdo", "estoy de acuerdo"], category: "estados", color: "#22c55e", photo: null, voiceSamples: [] },
+      { id: "e2", icon: "⛔", text: "No, gracias", aliases: ["no", "no gracias", "negativo"], category: "estados", color: "#ef4444", photo: null, voiceSamples: [] },
+      { id: "e3", icon: "🤔", text: "No estoy seguro todavía", aliases: ["no se", "duda", "pensar", "despues"], category: "estados", color: "#94a3b8", photo: null, voiceSamples: [] },
+      { id: "e4", icon: "😊", text: "Me siento bien", aliases: ["contento", "tranquilo", "me siento bien"], category: "estados", color: "#34d399", photo: null, voiceSamples: [] }
+    ];
+
+    const EXTRA_ADULT_PACK = [
+      { id: "ex1", icon: "📱", text: "Pásame el celular", aliases: ["celular", "telefono", "movil"], category: "hogar", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "ex2", icon: "📺", text: "Pongamos música o televisión", aliases: ["tele", "television", "musica", "radio"], category: "hogar", color: "#818cf8", photo: null, voiceSamples: [] },
+      { id: "ex3", icon: "🦷", text: "Me molesta una muela o diente", aliases: ["muela", "diente", "odontologo", "dentista"], category: "salud", color: "#fb7185", photo: null, voiceSamples: [] },
+      { id: "ex4", icon: "👓", text: "Necesito mis anteojos", aliases: ["anteojos", "lentes", "gafas"], category: "salud", color: "#60a5fa", photo: null, voiceSamples: [] },
+      { id: "ex5", icon: "🏦", text: "Tenemos que ir al banco", aliases: ["banco", "cajero", "cuenta"], category: "trabajo", color: "#4ade80", photo: null, voiceSamples: [] },
+      { id: "ex6", icon: "🧾", text: "Hay que pagar una factura", aliases: ["factura", "boleta", "servicio", "impuesto"], category: "trabajo", color: "#fbbf24", photo: null, voiceSamples: [] },
+      { id: "ex7", icon: "🏥", text: "Vamos a la guardia o consulta", aliases: ["guardia", "consulta", "turno medico"], category: "salud", color: "#ef4444", photo: null, voiceSamples: [] },
+      { id: "ex8", icon: "🥗", text: "Quiero algo liviano para comer", aliases: ["liviano", "ensalada", "fruta"], category: "comida", color: "#22c55e", photo: null, voiceSamples: [] }
+    ];
+
+    const DEFAULT_SETTINGS = { voiceURI: "", rate: 1.0, aiEndpoint: "", aiModel: "gpt-4o-mini", aiApiKey: "" };
+
+    // ---------- Estado ----------
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    const uniq = (arr) => Array.from(new Set(arr));
+    const $ = (id) => document.getElementById(id);
+
+    let db = null;
+    let localReady = false;
+    let boardDocRef = null;
+    let tilesColRef = null;
+    let cloudReady = false;
+    let auth = null;
+    let currentUser = null;
+    let unsubs = [];
+
+    let categories = clone(DEFAULT_CATEGORIES);
+    let tiles = clone(DEFAULT_TILES);
+    let deletedTileIds = [];
+    let deletedCategoryIds = [];
+    let settings = { ...DEFAULT_SETTINGS };
+
+    let phrase = [];
+    let currentCategory = "todas";
+    let searchQuery = "";
+    let familyMode = false;
+
+    let editingTileId = null;
+    let draftPhotoDataUrl = null;
+    let draftVoiceSamples = [];
+    let sampleRecorder = null;
+    let sampleChunks = [];
+
+    let recognition = null;
+    let lastTranscript = "";
+    let lastCandidates = [];
+
+    let latestBoardMeta = null;
+    let boardExists = false;
+    let latestRemoteTiles = null;
+    let remoteChain = Promise.resolve();
+
+    // ---------- Utilidades ----------
+    function setStatus(msg, level = "normal") {
+      const el = $("statusText");
+      el.textContent = msg;
+      el.className = "status" + (level === "warn" ? " warn" : level === "ok" ? " ok" : "");
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function byteLength(obj) {
+      return new TextEncoder().encode(JSON.stringify(obj)).length;
+    }
+
+    // ---------- IndexedDB (nunca se borra un almacén ni se vacía una tabla completa) ----------
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          [STORE_TILES, STORE_META, STORE_BACKUPS, STORE_AI_CHATS].forEach((name) => {
+            if (!database.objectStoreNames.contains(name)) {
+              database.createObjectStore(name, { keyPath: name === STORE_META ? "key" : "id" });
+            }
+          });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function txDone(tx) {
+      return new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error("Transacción cancelada"));
+      });
+    }
+
+    function idbGetAll(store) {
+      return new Promise((resolve, reject) => {
+        const req = db.transaction(store, "readonly").objectStore(store).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbGetMeta(key) {
+      return new Promise((resolve, reject) => {
+        const req = db.transaction(STORE_META, "readonly").objectStore(STORE_META).get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // Guarda todas las tarjetas actuales y borra SOLO las que se indican explícitamente.
+    async function saveTilesLocal(removedIds = []) {
+      if (!localReady) return;
+      const tx = db.transaction(STORE_TILES, "readwrite");
+      const store = tx.objectStore(STORE_TILES);
+      tiles.forEach((t) => store.put(t));
+      removedIds.forEach((id) => store.delete(id));
+      await txDone(tx);
+    }
+
+    async function saveMetaLocal(extra = {}) {
+      if (!localReady) return;
+      const tx = db.transaction(STORE_META, "readwrite");
+      const store = tx.objectStore(STORE_META);
+      store.put({ key: "categories", value: categories });
+      store.put({ key: "deletedTileIds", value: deletedTileIds });
+      store.put({ key: "deletedCategoryIds", value: deletedCategoryIds });
+      Object.entries(extra).forEach(([key, value]) => store.put({ key, value }));
+      await txDone(tx);
+    }
+
+    // Reemplaza la lista de tarjetas y devuelve los ids que realmente se quitaron.
+    async function replaceTilesWith(newList) {
+      const newIds = new Set(newList.map((t) => t.id));
+      const removed = tiles.filter((t) => !newIds.has(t.id)).map((t) => t.id);
+      tiles = newList;
+      await saveTilesLocal(removed);
+      return removed;
+    }
+
+    // ---------- Copias de seguridad automáticas (antes de cualquier acción destructiva) ----------
+    async function listBackups() {
+      if (!localReady) return [];
+      const all = await idbGetAll(STORE_BACKUPS);
+      return all.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    }
+
+    async function createBackup(reason) {
+      if (!localReady) return false;
+      const id = "backup_" + String(Date.now()).padStart(15, "0");
+      const tx = db.transaction(STORE_BACKUPS, "readwrite");
+      tx.objectStore(STORE_BACKUPS).put({
+        id,
+        reason,
+        createdAt: new Date().toISOString(),
+        payload: {
+          schemaVersion: SCHEMA_VERSION,
+          categories: clone(categories),
+          tiles: clone(tiles),
+          deletedTileIds: [...deletedTileIds],
+          deletedCategoryIds: [...deletedCategoryIds]
+        }
+      });
+      await txDone(tx);
+
+      // Solo se descartan las copias automáticas más viejas; nunca tarjetas ni fotos.
+      const all = await listBackups();
+      const old = all.slice(0, Math.max(0, all.length - MAX_AUTO_BACKUPS));
+      if (old.length) {
+        const tx2 = db.transaction(STORE_BACKUPS, "readwrite");
+        old.forEach((b) => tx2.objectStore(STORE_BACKUPS).delete(b.id));
+        await txDone(tx2);
+      }
+      return true;
+    }
+
+    // ---------- Nube (Firestore) ----------
+    // Todas las operaciones de lectura de la nube pasan por una cola, así ningún cambio se descarta.
+    function queueRemote(task) {
+      remoteChain = remoteChain
+        .then(task)
+        .catch((err) => {
+          console.warn("Sincronización:", err);
+          setStatus("Hubo un problema con la nube; lo guardado sigue en este dispositivo.", "warn");
+        });
+      return remoteChain;
+    }
+
+    async function pushTile(tile) {
+      if (!tilesColRef) return false;
+      const payload = { ...tile, updatedAt: tile.updatedAt || Date.now() };
+      if (byteLength(payload) > FIRESTORE_MAX_DOC_BYTES) {
+        setStatus(`"${tile.text}" es demasiado pesada para la nube. Quitá alguna foto o muestra. Quedó en este dispositivo.`, "warn");
+        return false;
+      }
+      try {
+        await setDoc(doc(tilesColRef, tile.id), payload);
+        return true;
+      } catch (err) {
+        console.warn(err);
+        return false;
+      }
+    }
+
+    async function removeTileCloud(id) {
+      if (!tilesColRef) return false;
+      try {
+        await deleteDoc(doc(tilesColRef, id));
+        return true;
+      } catch (err) {
+        console.warn(err);
+        return false;
+      }
+    }
+
+    async function pushMeta() {
+      if (!boardDocRef) return false;
+      const meta = {
+        categories,
+        deletedTileIds: deletedTileIds.slice(-CLOUD_DELETED_TILES_LIMIT),
+        deletedCategoryIds: deletedCategoryIds.slice(-CLOUD_DELETED_CATS_LIMIT),
+        schemaVersion: SCHEMA_VERSION,
+        updatedAt: Date.now()
+      };
+      if (byteLength(meta) > FIRESTORE_MAX_DOC_BYTES) {
+        setStatus("El historial de cambios es demasiado grande para la nube.", "warn");
+        return false;
+      }
+      try {
+        await setDoc(boardDocRef, meta, { merge: true });
+        return true;
+      } catch (err) {
+        console.warn(err);
+        return false;
+      }
+    }
+
+    async function syncAllToCloud(reason) {
+      if (!boardDocRef || !tilesColRef) {
+        setStatus("Guardado en este dispositivo (sin conexión a Firebase).", "warn");
+        return false;
+      }
+      let pending = 0;
+      if (!(await pushMeta())) pending++;
+      for (const t of tiles) {
+        if (!(await pushTile(t))) pending++;
+      }
+      for (const id of deletedTileIds) {
+        if (!(await removeTileCloud(id))) pending++;
+      }
+      if (pending === 0) {
+        setStatus(`Sincronizado (${reason})`, "ok");
+      } else {
+        setStatus(`Quedan ${pending} elementos sin subir. Siguen guardados en este dispositivo.`, "warn");
+      }
+      return pending === 0;
+    }
+
+    // Fusiones: los borrados siempre ganan; entre dos versiones de una tarjeta gana la más reciente.
+    function mergeCategories(localCats, remoteCats, deletedSet) {
+      const map = new Map();
+      (remoteCats || []).forEach((c) => {
+        if (c && c.id && !deletedSet.has(c.id)) map.set(c.id, c);
+      });
+      (localCats || []).forEach((c) => {
+        if (c && c.id && !deletedSet.has(c.id)) map.set(c.id, { ...(map.get(c.id) || {}), ...c });
+      });
+      return [...map.values()];
+    }
+
+    function mergeTiles(localList, remoteList, deletedSet) {
+      const map = new Map();
+      const consider = (t) => {
+        if (!t || !t.id || deletedSet.has(t.id)) return;
+        const prev = map.get(t.id);
+        if (!prev || (t.updatedAt || 0) >= (prev.updatedAt || 0)) map.set(t.id, t);
+      };
+      (remoteList || []).forEach(consider);
+      (localList || []).forEach(consider);
+      return [...map.values()];
+    }
+
+    async function applyLatestFromCloud() {
+      if (!localReady || !latestBoardMeta || !latestRemoteTiles) return;
+
+      const before = JSON.stringify([tiles.map((t) => [t.id, t.updatedAt || 0]), categories]);
+
+      deletedTileIds = uniq([...deletedTileIds, ...(latestBoardMeta.deletedTileIds || [])]);
+      deletedCategoryIds = uniq([...deletedCategoryIds, ...(latestBoardMeta.deletedCategoryIds || [])]);
+      const delT = new Set(deletedTileIds);
+      const delC = new Set(deletedCategoryIds);
+
+      if (Array.isArray(latestBoardMeta.categories) && latestBoardMeta.categories.length) {
+        categories = mergeCategories(categories, latestBoardMeta.categories, delC);
+      }
+      const merged = mergeTiles(tiles, latestRemoteTiles, delT);
+      await replaceTilesWith(merged);
+      await saveMetaLocal();
+
+      if (!cloudReady) {
+        cloudReady = true;
+        const remoteIds = new Set(latestRemoteTiles.map((t) => t.id));
+        if (!boardExists && latestRemoteTiles.length === 0) {
+          // Nube vacía: primera subida de lo que hay en este dispositivo.
+          await syncAllToCloud("subida inicial");
+        } else {
+          // Nube con datos: sube solo lo que le falta, sin tocar lo existente.
+          for (const t of tiles) {
+            if (!remoteIds.has(t.id)) await pushTile(t);
+          }
+          await pushMeta();
+        }
+      }
+
+      renderCategories();
+      renderGrid();
+
+      const after = JSON.stringify([tiles.map((t) => [t.id, t.updatedAt || 0]), categories]);
+      if (before !== after) setStatus("Actualizado desde otro dispositivo", "ok");
+      else setStatus("Conectado · sincronización activa", "ok");
+    }
+
+    function initFirebaseSync() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        const firestore = getFirestore(app);
+        auth = getAuth(app);
+        boardDocRef = doc(firestore, "santi_aac", GROUP_ID);
+        tilesColRef = collection(firestore, "santi_aac", GROUP_ID, "tiles");
+
+        // La nube solo se conecta con una cuenta verificada. Sin sesión, la app funciona en este dispositivo.
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user && user.emailVerified ? user : null;
+          stopCloud();
+          if (currentUser) {
+            showLoginModal(false);
+            $("cloudBtn").textContent = "☁️ Salir de la nube";
+            setStatus("Conectado como " + currentUser.email, "ok");
+            startCloud();
+          } else {
+            $("cloudBtn").textContent = "☁️ Entrar a la nube";
+            setStatus("Sin sesión en la nube: los cambios quedan en este dispositivo", "warn");
+          }
+        });
+      } catch (err) {
+        console.warn(err);
+        setStatus("Modo local activo · No se pudo conectar con Firebase", "warn");
+      }
+    }
+
+    function startCloud() {
+      const onErr = (err) => {
+        console.warn(err);
+        setStatus("Tu cuenta no tiene acceso a este grupo. Pedí que te agreguen como miembro.", "warn");
+      };
+      unsubs.push(onSnapshot(boardDocRef, (snap) => {
+        boardExists = snap.exists();
+        latestBoardMeta = snap.exists() ? snap.data() : {};
+        queueRemote(applyLatestFromCloud);
+      }, onErr));
+      unsubs.push(onSnapshot(tilesColRef, (colSnap) => {
+        latestRemoteTiles = colSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        queueRemote(applyLatestFromCloud);
+      }, onErr));
+    }
+
+    function stopCloud() {
+      unsubs.forEach((u) => { try { u(); } catch (_) {} });
+      unsubs = [];
+      cloudReady = false;
+      latestBoardMeta = null;
+      latestRemoteTiles = null;
+      boardExists = false;
+    }
+
+    function showLoginModal(show, msg = "") {
+      $("loginModal").classList.toggle("open", show);
+      $("loginMsg").textContent = msg;
+    }
+
+    async function loginOrSignup(isSignup) {
+      if (!auth) {
+        $("loginMsg").textContent = "No se pudo conectar con el servicio de cuentas.";
+        return;
+      }
+      const email = $("loginEmail").value.trim().toLowerCase();
+      const pass = $("loginPass").value;
+      if (!email || !pass) {
+        $("loginMsg").textContent = "Completá correo y contraseña.";
+        return;
+      }
+      try {
+        const cred = isSignup
+          ? await createUserWithEmailAndPassword(auth, email, pass)
+          : await signInWithEmailAndPassword(auth, email, pass);
+        if (!cred.user.emailVerified) {
+          await sendEmailVerification(cred.user);
+          await signOut(auth);
+          $("loginMsg").textContent = "Te enviamos un correo para verificar tu cuenta. Confirmalo y después entrá.";
+        }
+      } catch (err) {
+        console.warn(err);
+        $("loginMsg").textContent = isSignup
+          ? "No se pudo crear la cuenta (el correo ya existe o la contraseña es muy corta)."
+          : "No se pudo entrar: revisá el correo y la contraseña.";
+      }
+    }
+
+    $("cloudBtn").addEventListener("click", async () => {
+      if (currentUser) {
+        if (!confirm("¿Salir de la nube en este dispositivo? Los datos siguen guardados aquí.")) return;
+        await signOut(auth);
+        return;
+      }
+      showLoginModal(true);
+    });
+    $("loginBtn").addEventListener("click", () => loginOrSignup(false));
+    $("signupBtn").addEventListener("click", () => loginOrSignup(true));
+    $("loginCancelBtn").addEventListener("click", () => showLoginModal(false));
+
+    // Solo un responsable puede agregar personas; las reglas de Firestore lo verifican.
+    async function inviteEmail(field) {
+      if (!boardDocRef) return;
+      const email = $("inviteEmail").value.trim().toLowerCase();
+      if (!email || !email.includes("@")) {
+        setStatus("Escribí un correo válido", "warn");
+        return;
+      }
+      try {
+        await updateDoc(boardDocRef, { [field]: arrayUnion(email) });
+        $("inviteEmail").value = "";
+        setStatus(`${email} agregado como ${field === "owners" ? "responsable" : "miembro"}`, "ok");
+      } catch (err) {
+        console.warn(err);
+        setStatus("Solo un responsable puede agregar personas. La persona debe tener cuenta verificada.", "warn");
+      }
+    }
+    $("inviteMemberBtn").addEventListener("click", () => inviteEmail("members"));
+    $("inviteOwnerBtn").addEventListener("click", () => inviteEmail("owners"));
+
+    // ---------- Voz clara (salida) ----------
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const esVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("es"));
+      const pool = esVoices.length > 0 ? esVoices : voices;
+      const select = $("voiceSelect");
+      select.innerHTML = "";
+      pool.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (settings.voiceURI && v.voiceURI === settings.voiceURI) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function speakClear(text) {
+      return new Promise((resolve) => {
+        const clean = (text || "").trim();
+        if (!clean || !("speechSynthesis" in window)) {
+          resolve();
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        const voices = window.speechSynthesis.getVoices() || [];
+        const chosen = voices.find((v) => v.voiceURI === (settings.voiceURI || $("voiceSelect").value))
+          || voices.find((v) => (v.lang || "").toLowerCase().startsWith("es"));
+        if (chosen) utter.voice = chosen;
+        utter.lang = chosen ? chosen.lang : "es-AR";
+        utter.rate = Number(settings.rate || $("voiceRate").value || 1);
+        utter.pitch = 1;
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        setStatus("Voz clara: " + clean);
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    async function speakFullPhrase() {
+      if (phrase.length === 0) {
+        setStatus("Primero seleccioná o interpretá una frase");
+        return;
+      }
+      await speakClear(phrase.map((p) => p.text).join(". "));
+      setStatus("Listo · Salida siempre en voz clara");
+    }
+
+    // ---------- Interpretación de voz ----------
+    // Coincidencia por palabra o frase completa. Las palabras cortas solo coinciden si son la transcripción exacta.
+    function hasWholeWordOrPhrase(haystack, needle) {
+      if (!haystack || !needle) return false;
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(haystack);
+    }
+
+    function matchTileFromTrainedAliases(transcript, candidates) {
+      const texts = [transcript, ...(candidates || [])].map(normalizeText).filter(Boolean);
+      if (texts.length === 0) return null;
+
+      let bestTile = null;
+      let bestScore = 0;
+
+      for (const tile of tiles) {
+        const terms = [tile.text, ...(tile.aliases || [])].map(normalizeText).filter(Boolean);
+        for (const t of texts) {
+          const tWords = t.split(" ").filter(Boolean);
+          for (const term of terms) {
+            const termWords = term.split(" ").filter(Boolean);
+            const isShortTerm = term.length <= 2 || (termWords.length === 1 && termWords[0].length <= 2);
+            let score = 0;
+
+            if (t === term) {
+              score = 100;
+            } else if (isShortTerm) {
+              if (tWords.length === 1 && tWords[0] === term) score = 80;
+            } else if (hasWholeWordOrPhrase(t, term)) {
+              score = 85;
+            } else if (termWords.length > 1 && hasWholeWordOrPhrase(term, t) && tWords.length >= 2) {
+              score = 70;
+            } else if (termWords.length === 1 && tWords.includes(termWords[0])) {
+              score = 65;
+            } else if (termWords.length > 1) {
+              const overlap = termWords.filter((w) => tWords.includes(w)).length;
+              if (overlap === termWords.length) score = 60;
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestTile = tile;
+            }
+          }
+        }
+      }
+      return bestScore >= 60 ? bestTile : null;
+    }
+
+    async function interpretWithOptionalAI(transcript, candidates) {
+      if (!settings.aiEndpoint || !settings.aiApiKey) return null;
+      const catalog = tiles.map((t) => ({
+        text: t.text,
+        aliases: t.aliases || [],
+        hasReferenceSamples: Array.isArray(t.voiceSamples) && t.voiceSamples.length > 0
+      }));
+      const prompt = [
+        "Eres un intérprete de comunicación AAC para Santi, un usuario adulto.",
+        `Transcripción: "${transcript}"`,
+        `Alternativas: ${JSON.stringify(candidates || [])}`,
+        `Frases disponibles: ${JSON.stringify(catalog)}`,
+        "Responde ÚNICAMENTE con la frase clara y natural en español que Santi quiso expresar, sin explicaciones."
+      ].join("\n");
+
+      const res = await fetch(settings.aiEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${settings.aiApiKey}`
+        },
+        body: JSON.stringify({
+          model: settings.aiModel || "gpt-4o-mini",
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: "Interpreta expresiones AAC para adulto y devuelve solo la frase clara en español." },
+            { role: "user", content: prompt }
+          ]
+        })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data?.choices?.[0]?.message?.content?.trim() || null;
+    }
+
+    async function finalizeInterpretation() {
+      const matchedTile = matchTileFromTrainedAliases(lastTranscript, lastCandidates);
+      let interpretedText = matchedTile ? matchedTile.text : lastTranscript.trim();
+
+      if (settings.aiEndpoint && settings.aiApiKey && (lastTranscript || lastCandidates.length > 0)) {
+        try {
+          setStatus("Consultando la IA asociada para afinar la interpretación...");
+          const aiText = await interpretWithOptionalAI(lastTranscript, lastCandidates);
+          if (aiText) interpretedText = aiText;
+        } catch (_) {}
+      }
+
+      if (!interpretedText) {
+        setStatus("No se detectó voz clara; probá de nuevo o tocá los pictogramas.");
+        return;
+      }
+
+      if (phrase.length < 8) {
+        phrase.push({
+          id: matchedTile ? matchedTile.id : "interp_" + Date.now(),
+          icon: matchedTile ? matchedTile.icon : "💬",
+          photo: matchedTile ? matchedTile.photo : null,
+          text: interpretedText
+        });
+        renderPhrase();
+      }
+
+      await speakClear(interpretedText);
+      setStatus("Interpretado en voz clara: " + interpretedText);
+    }
+
+    function resetInterpretButton() {
+      const btn = $("interpretBtn");
+      btn.classList.remove("listening");
+      btn.textContent = "🧠 INTERPRETAR VOZ";
+    }
+
+    $("interpretBtn").addEventListener("click", () => {
+      const btn = $("interpretBtn");
+      if (btn.classList.contains("listening")) {
+        try { if (recognition) recognition.stop(); } catch (_) {}
+        return;
+      }
+
+      lastTranscript = "";
+      lastCandidates = [];
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRec) {
+        setStatus("Este navegador no tiene reconocimiento de voz; tocá los pictogramas.", "warn");
+        return;
+      }
+
+      btn.classList.add("listening");
+      btn.textContent = "⏹️ LISTO (INTERPRETAR)";
+      setStatus("Escuchando... tocá LISTO al terminar");
+
+      recognition = new SpeechRec();
+      recognition.lang = "es-AR";
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 4;
+
+      recognition.onresult = (event) => {
+        const collected = [];
+        let best = "";
+        for (let i = 0; i < event.results.length; i++) {
+          for (let j = 0; j < event.results[i].length; j++) {
+            const alt = event.results[i][j].transcript.trim();
+            if (alt) {
+              collected.push(alt);
+              if (j === 0) best = alt;
+            }
+          }
+        }
+        if (best) lastTranscript = best;
+        if (collected.length > 0) lastCandidates = collected;
+        if (lastTranscript) setStatus("Escuchado: " + lastTranscript);
+      };
+
+      recognition.onerror = () => {};
+      recognition.onend = async () => {
+        resetInterpretButton();
+        await finalizeInterpretation();
+      };
+
+      try {
+        recognition.start();
+      } catch (_) {
+        resetInterpretButton();
+      }
+    });
+
+    // ---------- Categorías, búsqueda y grilla ----------
+    function renderCategories() {
+      const bar = $("categoriesBar");
+      bar.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "cat-btn" + (currentCategory === "todas" ? " active" : "");
+      allBtn.textContent = `Todos (${tiles.length})`;
+      allBtn.addEventListener("click", () => {
+        currentCategory = "todas";
+        renderCategories();
+        renderGrid();
+      });
+      bar.appendChild(allBtn);
+
+      categories.forEach((cat) => {
+        const count = tiles.filter((t) => t.category === cat.id).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-btn" + (currentCategory === cat.id ? " active" : "");
+        btn.textContent = `${cat.icon || "📁"} ${cat.name} (${count})`;
+        btn.addEventListener("click", () => {
+          currentCategory = cat.id;
+          renderCategories();
+          renderGrid();
+        });
+        bar.appendChild(btn);
+      });
+
+      const select = $("tileCategory");
+      select.innerHTML = "";
+      categories.forEach((cat) => {
+        const opt = document.createElement("option");
+        opt.value = cat.id;
+        opt.textContent = `${cat.icon || "📁"} ${cat.name}`;
+        select.appendChild(opt);
+      });
+
+      renderCategoryManager();
+    }
+
+    function renderCategoryManager() {
+      const list = $("catManageList");
+      list.innerHTML = "";
+      categories.forEach((cat) => {
+        const chip = document.createElement("span");
+        chip.className = "cat-manage-chip";
+        chip.textContent = `${cat.icon || "📁"} ${cat.name}`;
+
+        const renameBtn = document.createElement("button");
+        renameBtn.type = "button";
+        renameBtn.className = "btn-undo mini-btn";
+        renameBtn.textContent = "✏️";
+        renameBtn.title = "Editar categoría";
+        renameBtn.addEventListener("click", async () => {
+          const nuevoNombre = prompt("Nuevo nombre para la categoría:", cat.name);
+          if (!nuevoNombre || !nuevoNombre.trim()) return;
+          const nuevoEmoji = prompt("Nuevo emoji para la categoría:", cat.icon || "📁");
+          cat.name = nuevoNombre.trim();
+          if (nuevoEmoji && nuevoEmoji.trim()) cat.icon = nuevoEmoji.trim();
+          await saveMetaLocal();
+          await pushMeta();
+          renderCategories();
+        });
+        chip.appendChild(renameBtn);
+
+        if (!cat.builtIn) {
+          const delCatBtn = document.createElement("button");
+          delCatBtn.type = "button";
+          delCatBtn.className = "btn-clear mini-btn";
+          delCatBtn.textContent = "✕";
+          delCatBtn.title = "Eliminar categoría (sus tarjetas pasan a la primera categoría)";
+          delCatBtn.addEventListener("click", async () => {
+            if (!confirm(`¿Eliminar la categoría "${cat.name}"? Sus tarjetas se mueven a la primera categoría.`)) return;
+            await createBackup(`antes de eliminar la categoría "${cat.name}"`);
+            const fallback = categories[0] ? categories[0].id : "hogar";
+            const affected = [];
+            tiles = tiles.map((t) => {
+              if (t.category !== cat.id) return t;
+              const moved = { ...t, category: fallback, updatedAt: Date.now() };
+              affected.push(moved);
+              return moved;
+            });
+            categories = categories.filter((c) => c.id !== cat.id);
+            if (!deletedCategoryIds.includes(cat.id)) deletedCategoryIds.push(cat.id);
+            if (currentCategory === cat.id) currentCategory = "todas";
+            await saveTilesLocal();
+            await saveMetaLocal();
+            await pushMeta();
+            for (const t of affected) await pushTile(t);
+            renderCategories();
+            renderGrid();
+          });
+          chip.appendChild(delCatBtn);
+        }
+
+        list.appendChild(chip);
+      });
+    }
+
+    $("addCategoryBtn").addEventListener("click", async () => {
+      const iconInput = $("newCatIcon");
+      const nameInput = $("newCatName");
+      const name = nameInput.value.trim();
+      const icon = iconInput.value.trim() || "📁";
+      if (!name) {
+        alert("Escribí un nombre para la nueva categoría.");
+        return;
+      }
+      const id = "cat_" + Date.now();
+      categories.push({ id, icon, name, builtIn: false });
+      await saveMetaLocal();
+      await pushMeta();
+      iconInput.value = "";
+      nameInput.value = "";
+      renderCategories();
+    });
+
+    $("searchInput").addEventListener("input", (e) => {
+      searchQuery = normalizeText(e.target.value);
+      renderGrid();
+    });
+
+    function renderPhrase() {
+      const strip = $("phraseStrip");
+      $("wordCount").textContent = `${phrase.length}/8`;
+      if (phrase.length === 0) {
+        strip.innerHTML = `<span style="color: var(--muted);">Tocá pictogramas o usá INTERPRETAR VOZ para que Santi arme su frase en voz clara</span>`;
+        return;
+      }
+      strip.innerHTML = "";
+      phrase.forEach((item) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        if (item.photo) {
+          const img = document.createElement("img");
+          img.src = item.photo;
+          img.alt = item.text;
+          chip.appendChild(img);
+        } else {
+          const ic = document.createElement("span");
+          ic.textContent = item.icon || "💬";
+          chip.appendChild(ic);
+        }
+        const txt = document.createElement("span");
+        txt.textContent = item.text;
+        chip.appendChild(txt);
+        strip.appendChild(chip);
+      });
+    }
+
+    function renderGrid() {
+      const grid = $("grid");
+      grid.innerHTML = "";
+      const visible = tiles.filter((t) => {
+        const matchesCat = currentCategory === "todas" || (t.category || "hogar") === currentCategory;
+        if (!matchesCat) return false;
+        if (!searchQuery) return true;
+        return normalizeText([t.text, ...(t.aliases || [])].join(" ")).includes(searchQuery);
+      });
+
+      visible.forEach((tile) => {
+        const wrap = document.createElement("div");
+        wrap.className = "tile-wrap";
+
+        const samplesCount = (tile.voiceSamples || []).length;
+        if (samplesCount > 0) {
+          const badge = document.createElement("span");
+          badge.className = "train-badge";
+          badge.textContent = `🎙️ ${samplesCount}`;
+          wrap.appendChild(badge);
+        }
+
+        const editActions = document.createElement("div");
+        editActions.className = "tile-edit-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-undo mini-btn";
+        editBtn.title = "Editar foto, texto o muestras";
+        editBtn.textContent = "✏️";
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openEditorModal(tile);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-clear mini-btn";
+        delBtn.title = "Eliminar tarjeta";
+        delBtn.textContent = "🗑️";
+        delBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (!confirm(`¿Eliminar "${tile.text}"? Antes se guarda una copia de seguridad.`)) return;
+          await createBackup(`antes de eliminar "${tile.text}"`);
+          tiles = tiles.filter((t) => t.id !== tile.id);
+          if (!deletedTileIds.includes(tile.id)) deletedTileIds.push(tile.id);
+          await saveTilesLocal([tile.id]);
+          await saveMetaLocal();
+          await removeTileCloud(tile.id);
+          await pushMeta();
+          renderCategories();
+          renderGrid();
+        });
+
+        editActions.appendChild(editBtn);
+        editActions.appendChild(delBtn);
+        wrap.appendChild(editActions);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile";
+        btn.style.borderColor = tile.color || "#38bdf8";
+
+        if (tile.photo) {
+          const img = document.createElement("img");
+          img.className = "photo";
+          img.src = tile.photo;
+          img.alt = tile.text;
+          btn.appendChild(img);
+        } else {
+          const iconSpan = document.createElement("span");
+          iconSpan.className = "icon";
+          iconSpan.textContent = tile.icon || "💬";
+          btn.appendChild(iconSpan);
+        }
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "label";
+        labelSpan.textContent = tile.text;
+        btn.appendChild(labelSpan);
+
+        btn.addEventListener("click", () => {
+          if (phrase.length < 8) {
+            phrase.push(tile);
+            renderPhrase();
+          } else {
+            setStatus("Máximo de 8 elementos en la frase");
+          }
+          speakClear(tile.text);
+        });
+
+        wrap.appendChild(btn);
+        grid.appendChild(wrap);
+      });
+    }
+
+    // ---------- Editor de tarjetas ----------
+    function updateMediaPreview() {
+      const preview = $("mediaPreview");
+      preview.innerHTML = "";
+      if (draftPhotoDataUrl) {
+        const img = document.createElement("img");
+        img.src = draftPhotoDataUrl;
+        preview.appendChild(img);
+      } else {
+        preview.textContent = $("tileIcon").value.trim() || "💬";
+      }
+    }
+
+    function renderDraftSamples() {
+      const list = $("samplesList");
+      list.innerHTML = "";
+      if (draftVoiceSamples.length === 0) {
+        list.innerHTML = `<span style="font-size:12px; color:var(--muted);">Todavía no hay muestras grabadas para esta tarjeta.</span>`;
+        return;
+      }
+      draftVoiceSamples.forEach((sample, idx) => {
+        const pill = document.createElement("span");
+        pill.className = "sample-pill";
+        pill.textContent = `Muestra ${idx + 1}`;
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "btn-speak mini-btn";
+        playBtn.textContent = "▶️";
+        playBtn.title = "Escuchar muestra grabada";
+        playBtn.addEventListener("click", () => new Audio(sample.audio).play());
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-clear mini-btn";
+        delBtn.textContent = "✕";
+        delBtn.title = "Quitar muestra";
+        delBtn.addEventListener("click", () => {
+          draftVoiceSamples.splice(idx, 1);
+          renderDraftSamples();
+        });
+
+        pill.appendChild(playBtn);
+        pill.appendChild(delBtn);
+        list.appendChild(pill);
+      });
+    }
+
+    function openEditorModal(tile = null) {
+      editingTileId = tile ? tile.id : null;
+      $("modalTitle").textContent = tile ? "Editar pictograma y muestras" : "Nuevo pictograma";
+      $("tileText").value = tile ? tile.text : "";
+      $("tileAliases").value = tile && Array.isArray(tile.aliases) ? tile.aliases.join(", ") : "";
+      const fallbackCat = categories[0] ? categories[0].id : "hogar";
+      $("tileCategory").value = tile ? (tile.category || fallbackCat) : (currentCategory === "todas" ? fallbackCat : currentCategory);
+      $("tileColor").value = tile ? (tile.color || "#38bdf8") : "#38bdf8";
+      $("tileIcon").value = tile ? (tile.icon || "") : "💬";
+      draftPhotoDataUrl = tile ? (tile.photo || null) : null;
+      draftVoiceSamples = tile && Array.isArray(tile.voiceSamples) ? [...tile.voiceSamples] : [];
+      $("sampleRecStatus").textContent = "Listo para grabar muestras";
+      updateMediaPreview();
+      renderDraftSamples();
+      $("editorModal").classList.add("open");
+    }
+
+    function closeEditorModal() {
+      if (sampleRecorder && sampleRecorder.state === "recording") sampleRecorder.stop();
+      $("editorModal").classList.remove("open");
+    }
+
+    function processImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 260;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSide) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else if (h >= w && h > maxSide) {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          draftPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.68);
+          updateMediaPreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    $("takePhotoBtn").addEventListener("click", () => $("cameraInput").click());
+    $("pickPhotoBtn").addEventListener("click", () => $("galleryInput").click());
+    $("cameraInput").addEventListener("change", (e) => {
+      processImageFile(e.target.files[0]);
+      e.target.value = "";
+    });
+    $("galleryInput").addEventListener("change", (e) => {
+      processImageFile(e.target.files[0]);
+      e.target.value = "";
+    });
+    $("removePhotoBtn").addEventListener("click", () => {
+      draftPhotoDataUrl = null;
+      updateMediaPreview();
+    });
+    $("tileIcon").addEventListener("input", updateMediaPreview);
+
+    $("recordSampleBtn").addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("El micrófono requiere conexión HTTPS.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        sampleChunks = [];
+        sampleRecorder = new MediaRecorder(stream);
+        sampleRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) sampleChunks.push(e.data);
+        };
+        sampleRecorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(sampleChunks, { type: sampleRecorder.mimeType || "audio/webm" });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            draftVoiceSamples.push({ id: "smp_" + Date.now(), audio: reader.result });
+            renderDraftSamples();
+            $("sampleRecStatus").textContent = "✅ Muestra guardada. Podés grabar otra o guardar la tarjeta.";
+          };
+          reader.readAsDataURL(blob);
+          $("recordSampleBtn").style.display = "inline-flex";
+          $("stopSampleBtn").style.display = "none";
+        };
+        sampleRecorder.start();
+        $("recordSampleBtn").style.display = "none";
+        $("stopSampleBtn").style.display = "inline-flex";
+        $("sampleRecStatus").textContent = "🔴 Grabando muestra... tocá Detener";
+      } catch (err) {
+        alert("No se pudo usar el micrófono: " + err.message);
+      }
+    });
+
+    $("stopSampleBtn").addEventListener("click", () => {
+      if (sampleRecorder && sampleRecorder.state === "recording") sampleRecorder.stop();
+    });
+
+    $("saveTileBtn").addEventListener("click", async () => {
+      const text = $("tileText").value.trim();
+      if (!text) {
+        alert("Escribí la frase o palabra clara.");
+        return;
+      }
+      const aliases = $("tileAliases").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const id = editingTileId || "t_" + Date.now();
+      const tile = {
+        id,
+        text,
+        aliases,
+        category: $("tileCategory").value,
+        color: $("tileColor").value,
+        icon: $("tileIcon").value.trim() || "💬",
+        photo: draftPhotoDataUrl,
+        voiceSamples: [...draftVoiceSamples],
+        updatedAt: Date.now()
+      };
+
+      deletedTileIds = deletedTileIds.filter((x) => x !== id);
+      const idx = tiles.findIndex((t) => t.id === id);
+      if (idx >= 0) tiles[idx] = tile;
+      else tiles.push(tile);
+
+      await saveTilesLocal();
+      await saveMetaLocal();
+      const uploaded = await pushTile(tile);
+      await pushMeta();
+      renderCategories();
+      renderGrid();
+      closeEditorModal();
+      setStatus(uploaded ? "Tarjeta guardada y sincronizada" : "Tarjeta guardada en este dispositivo", uploaded ? "ok" : "warn");
+    });
+
+    $("openNewModalBtn").addEventListener("click", () => openEditorModal(null));
+    $("closeModalBtn").addEventListener("click", closeEditorModal);
+    $("cancelModalBtn").addEventListener("click", closeEditorModal);
+
+    // ---------- Modo Familia ----------
+    // Las claves son un control de la interfaz, no seguridad real.
+    function pedirClave(claveEsperada, accionNombre) {
+      const ingresada = prompt(`Ingresá la clave para ${accionNombre}:`);
+      if (ingresada === null) return false;
+      if (ingresada.trim() !== claveEsperada) {
+        alert("Clave incorrecta.");
+        return false;
+      }
+      return true;
+    }
+
+    $("familyBtn").addEventListener("click", (e) => {
+      familyMode = !familyMode;
+      e.currentTarget.classList.toggle("active", familyMode);
+      $("familySection").classList.toggle("open", familyMode);
+      $("appRoot").classList.toggle("editing", familyMode);
+    });
+
+    $("addAdultPackBtn").addEventListener("click", async () => {
+      // Se compara por texto para no volver a agregar tarjetas que ya existen.
+      const existingTexts = new Set(tiles.map((t) => normalizeText(t.text)));
+      const added = [];
+      EXTRA_ADULT_PACK.forEach((item, i) => {
+        if (existingTexts.has(normalizeText(item.text))) return;
+        const tile = { ...clone(item), id: item.id + "_" + Date.now() + "_" + i, updatedAt: Date.now() };
+        tiles.push(tile);
+        added.push(tile);
+      });
+      if (added.length === 0) {
+        setStatus("Los pictogramas extra ya están cargados", "ok");
+        return;
+      }
+      await saveTilesLocal();
+      await saveMetaLocal();
+      for (const t of added) await pushTile(t);
+      renderCategories();
+      renderGrid();
+      setStatus(`Se agregaron ${added.length} pictogramas adultos nuevos`, "ok");
+    });
+
+    $("syncNowBtn").addEventListener("click", () => syncAllToCloud("manual"));
+
+    $("testClearVoiceBtn").addEventListener("click", () => {
+      settings.voiceURI = $("voiceSelect").value;
+      settings.rate = Number($("voiceRate").value || 1);
+      speakClear("Hola, esta es la voz clara del sistema para Santi.");
+    });
+
+    $("saveAiConfigBtn").addEventListener("click", async () => {
+      settings = {
+        voiceURI: $("voiceSelect").value,
+        rate: Number($("voiceRate").value || 1),
+        aiEndpoint: $("aiEndpoint").value.trim(),
+        aiModel: $("aiModel").value.trim() || "gpt-4o-mini",
+        aiApiKey: $("aiApiKey").value.trim()
+      };
+      await saveMetaLocal({ settings });
+      setStatus("Ajustes de voz e IA guardados", "ok");
+    });
+
+    $("speakBtn").addEventListener("click", speakFullPhrase);
+
+    $("undoBtn").addEventListener("click", () => {
+      phrase.pop();
+      renderPhrase();
+      setStatus("Último elemento quitado");
+    });
+
+    $("clearBtn").addEventListener("click", () => {
+      phrase = [];
+      renderPhrase();
+      setStatus("Frase limpiada");
+    });
+
+    // Exporta tarjetas y categorías. La clave de IA nunca se incluye.
+    $("exportBtn").addEventListener("click", () => {
+      if (!pedirClave("1", "EXPORTAR respaldo")) return;
+      const payload = {
+        schemaVersion: SCHEMA_VERSION,
+        exportedAt: new Date().toISOString(),
+        categories,
+        tiles
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo-santi-aac-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Respaldo exportado", "ok");
+    });
+
+    $("importBtn").addEventListener("click", () => {
+      if (!pedirClave("2", "IMPORTAR respaldo")) return;
+      $("importFileInput").click();
+    });
+
+    // Importar FUSIONA: agrega y actualiza tarjetas, nunca borra las que no estén en el archivo.
+    $("importFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        let parsed;
+        try {
+          parsed = JSON.parse(ev.target.result);
+        } catch (_) {
+          alert("No se pudo leer el archivo de respaldo.");
+          return;
+        }
+        const importedTiles = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.tiles) ? parsed.tiles : null);
+        if (!importedTiles) {
+          alert("Archivo de respaldo no válido.");
+          return;
+        }
+        const importedCats = parsed && Array.isArray(parsed.categories) ? parsed.categories : [];
+
+        await createBackup("antes de importar");
+
+        const knownCats = new Set(categories.map((c) => c.id));
+        importedCats.forEach((c) => {
+          if (c && c.id && !knownCats.has(c.id)) {
+            categories.push({ ...c, builtIn: false });
+            knownCats.add(c.id);
+          }
+        });
+        const validCat = (id) => (knownCats.has(id) ? id : (categories[0] ? categories[0].id : "hogar"));
+
+        const incoming = [];
+        importedTiles.forEach((t) => {
+          if (!t || !t.id || !t.text) return;
+          const tile = { ...t, category: validCat(t.category), aliases: t.aliases || [], voiceSamples: t.voiceSamples || [], photo: t.photo || null, updatedAt: Date.now() };
+          incoming.push(tile);
+        });
+
+        const incomingIds = new Set(incoming.map((t) => t.id));
+        deletedTileIds = deletedTileIds.filter((id) => !incomingIds.has(id));
+        const byId = new Map(tiles.map((t) => [t.id, t]));
+        incoming.forEach((t) => byId.set(t.id, t));
+        tiles = [...byId.values()];
+
+        await saveTilesLocal();
+        await saveMetaLocal();
+        for (const t of incoming) await pushTile(t);
+        await pushMeta();
+        renderCategories();
+        renderGrid();
+        setStatus(`Respaldo importado: ${incoming.length} tarjetas. Ninguna tarjeta existente se borró.`, "ok");
+      };
+      reader.readAsText(file);
+    });
+
+    // Restaura la última copia automática. Antes guarda el estado actual como copia nueva.
+    $("restoreBackupBtn").addEventListener("click", async () => {
+      if (!pedirClave("3", "RESTAURAR ÚLTIMA COPIA")) return;
+      const backups = await listBackups();
+      const last = backups[backups.length - 1];
+      if (!last) {
+        alert("Todavía no hay copias automáticas en este dispositivo.");
+        return;
+      }
+      const fecha = new Date(last.createdAt).toLocaleString("es-AR");
+      if (!confirm(`¿Volver a la copia del ${fecha} (${last.reason})? El estado actual se guarda como copia antes.`)) return;
+
+      await createBackup("antes de restaurar la última copia");
+      const p = last.payload;
+      categories = clone(p.categories);
+      deletedTileIds = [...p.deletedTileIds];
+      deletedCategoryIds = [...p.deletedCategoryIds];
+      const removed = await replaceTilesWith(clone(p.tiles));
+      await saveMetaLocal();
+
+      for (const id of removed) await removeTileCloud(id);
+      for (const t of tiles) await pushTile(t);
+      await pushMeta();
+      renderCategories();
+      renderGrid();
+      setStatus(`Copia del ${fecha} restaurada`, "ok");
+    });
+
+    $("resetTilesBtn").addEventListener("click", async () => {
+      if (!pedirClave("3", "RESTAURAR BASE")) return;
+      if (!confirm("¿Restaurar la base inicial? Se quitan las tarjetas creadas por vos. Antes se guarda una copia automática que podés recuperar.")) return;
+
+      await createBackup("antes de restaurar la base");
+      const defaults = clone(DEFAULT_TILES).map((t) => ({ ...t, updatedAt: Date.now() }));
+      const defaultIds = new Set(defaults.map((t) => t.id));
+      const removed = await replaceTilesWith(defaults);
+
+      categories = clone(DEFAULT_CATEGORIES);
+      deletedTileIds = uniq([...deletedTileIds, ...removed]).filter((id) => !defaultIds.has(id));
+      deletedCategoryIds = [];
+      currentCategory = "todas";
+      await saveMetaLocal();
+
+      for (const id of removed) await removeTileCloud(id);
+      for (const t of tiles) await pushTile(t);
+      await pushMeta();
+      renderCategories();
+      renderGrid();
+      setStatus("Base restaurada · la copia anterior quedó guardada", "ok");
+    });
+
+    // ---------- Arranque ----------
+    (async function init() {
+      try {
+        db = await openDatabase();
+        localReady = true;
+        const [storedTiles, storedCats, storedDelT, storedDelC, storedSettings] = await Promise.all([
+          idbGetAll(STORE_TILES),
+          idbGetMeta("categories"),
+          idbGetMeta("deletedTileIds"),
+          idbGetMeta("deletedCategoryIds"),
+          idbGetMeta("settings")
+        ]);
+
+        if (Array.isArray(storedDelT)) deletedTileIds = storedDelT;
+        if (Array.isArray(storedDelC)) deletedCategoryIds = storedDelC;
+
+        if (storedSettings) {
+          settings = { ...DEFAULT_SETTINGS, ...storedSettings };
+          $("aiEndpoint").value = settings.aiEndpoint || "";
+          $("aiModel").value = settings.aiModel || "gpt-4o-mini";
+          $("aiApiKey").value = settings.aiApiKey || "";
+          $("voiceRate").value = String(settings.rate || 1);
+        }
+
+        if (Array.isArray(storedCats) && storedCats.length > 0) {
+          categories = storedCats;
+        }
+
+        if (storedTiles.length > 0) {
+          tiles = storedTiles.filter((t) => !deletedTileIds.includes(t.id));
+        } else {
+          tiles = clone(DEFAULT_TILES);
+          await saveTilesLocal();
+        }
+        await saveMetaLocal();
+      } catch (err) {
+        console.warn(err);
+        localReady = false;
+        setStatus("No se pudo abrir la base local del navegador. Los cambios no se guardarán aquí.", "warn");
+      }
+
+      populateVoices();
+      renderCategories();
+      renderPhrase();
+      renderGrid();
+      initFirebaseSync();
+    })();
+  </script>
+</body>
+</html>
