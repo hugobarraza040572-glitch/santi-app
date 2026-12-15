@@ -38,11 +38,11 @@
 
     .app {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1080px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      padding-bottom: 40px;
+      padding-bottom: 52px;
     }
 
     header {
@@ -76,16 +76,8 @@
       flex-shrink: 0;
     }
 
-    .brand h1 {
-      font-size: 20px;
-      line-height: 1.1;
-    }
-
-    .status {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .brand h1 { font-size: 20px; line-height: 1.1; }
+    .status { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
     .controls {
       display: flex;
@@ -108,7 +100,7 @@
     }
 
     button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-voice { background: var(--green); color: #052e16; }
     .btn-voice.listening { background: var(--red); color: #fff; animation: pulse 1.2s infinite; }
@@ -124,7 +116,6 @@
       50% { opacity: 0.65; }
     }
 
-    /* Barra de frase */
     .phrase-box {
       background: var(--panel);
       border-radius: 16px;
@@ -182,12 +173,12 @@
       gap: 8px;
     }
 
-    /* Categorías */
     .categories {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       padding-bottom: 4px;
+      align-items: center;
     }
 
     .cat-btn {
@@ -206,22 +197,54 @@
       border-color: var(--accent);
     }
 
-    /* Barra superior Modo Familia */
-    .family-bar {
+    .family-section {
       display: none;
-      background: rgba(168, 85, 247, 0.14);
-      border: 1px solid rgba(168, 85, 247, 0.5);
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.45);
       border-radius: 16px;
-      padding: 12px 16px;
+      padding: 14px 16px;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .family-section.open { display: flex; }
+
+    .family-top-row {
+      display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
     }
 
-    .family-bar.open { display: flex; }
+    .box-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-    /* Grilla de pictogramas */
+    .cat-list-chips, .samples-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cat-manage-chip, .sample-pill {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
@@ -250,12 +273,7 @@
     }
 
     .tile:hover { background: var(--card-hover); }
-
-    .tile .icon {
-      font-size: 46px;
-      line-height: 1;
-    }
-
+    .tile .icon { font-size: 46px; line-height: 1; }
     .tile .photo {
       width: 82px;
       height: 82px;
@@ -263,21 +281,15 @@
       object-fit: cover;
       border: 2px solid rgba(255, 255, 255, 0.15);
     }
+    .tile .label { font-size: 17px; font-weight: 800; line-height: 1.2; word-break: break-word; }
 
-    .tile .label {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.2;
-      word-break: break-word;
-    }
-
-    .voice-badge {
+    .train-badge {
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(34, 197, 94, 0.2);
-      border: 1px solid rgba(34, 197, 94, 0.55);
-      color: #86efac;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
       font-size: 11px;
       font-weight: 700;
       padding: 2px 7px;
@@ -302,12 +314,11 @@
       border-radius: 9px;
     }
 
-    /* Modal de Edición / Creación */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.82);
+      background: rgba(2, 6, 23, 0.84);
       z-index: 50;
       align-items: center;
       justify-content: center;
@@ -322,7 +333,7 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 20px;
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       padding: 20px;
       display: flex;
       flex-direction: column;
@@ -350,13 +361,13 @@
       color: #cbd5e1;
     }
 
-    input[type="text"], select {
+    input[type="text"], input[type="password"], input[type="url"], select {
       background: var(--card);
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 10px;
       padding: 10px 12px;
-      font-size: 15px;
+      font-size: 14px;
       width: 100%;
     }
 
@@ -409,7 +420,7 @@
 
     .rec-indicator {
       font-size: 13px;
-      color: #fca5a5;
+      color: #93c5fd;
       font-weight: 700;
     }
 
@@ -428,54 +439,118 @@
         <div class="logo">S</div>
         <div>
           <h1>Santi</h1>
-          <div class="status" id="statusText">Listo para comunicarse</div>
+          <div class="status" id="statusText">Listo · Salida siempre en voz clara</div>
         </div>
       </div>
       <div class="controls">
-        <button class="btn-voice" id="micBtn" type="button">🎤 ESCUCHAR MI VOZ</button>
+        <button class="btn-voice" id="interpretBtn" type="button">🧠 INTERPRETAR VOZ</button>
         <button class="btn-mode" id="familyBtn" type="button">⚙️ Modo Familia</button>
       </div>
     </header>
 
-    <!-- Panel de herramientas de Modo Familia -->
-    <section class="family-bar" id="familyBar">
-      <div>
-        <strong>Modo Familia activo</strong>
-        <div style="font-size: 12px; color: #e9d5ff;">Toca ✏️ en cualquier tarjeta para editar foto, texto o grabar la voz real de Santi/familia.</div>
+    <!-- Panel Modo Familia -->
+    <section class="family-section" id="familySection">
+      <div class="family-top-row">
+        <div>
+          <strong>Modo Familia — Entrenamiento, Voz Clara y Respaldos</strong>
+          <div style="font-size: 12px; color: #e9d5ff;">
+            Claves: Exportar = <b>1</b> · Importar = <b>2</b> · Restaurar base = <b>3</b>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
+          <button class="btn-secondary" id="exportBtn" type="button">🔒 Exportar (1)</button>
+          <button class="btn-secondary" id="importBtn" type="button">🔒 Importar (2)</button>
+          <input type="file" id="importFileInput" accept="application/json" style="display:none;" />
+          <button class="btn-clear" id="resetTilesBtn" type="button">🔒 Restaurar base (3)</button>
+        </div>
       </div>
-      <div class="btn-group">
-        <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
-        <button class="btn-secondary" id="exportBtn" type="button">💾 Exportar respaldo</button>
-        <button class="btn-secondary" id="importBtn" type="button">📂 Importar</button>
-        <input type="file" id="importFileInput" accept="application/json" style="display:none;" />
-        <button class="btn-clear" id="resetTilesBtn" type="button">Restaurar base</button>
+
+      <!-- Voz clara (TTS) e IA asociada -->
+      <div class="box-card">
+        <strong style="font-size:14px;">🔊 Voz clara de salida e IA asociada</strong>
+        <div class="row-2">
+          <div class="field">
+            <label for="voiceSelect">Voz clara (español)</label>
+            <select id="voiceSelect"></select>
+          </div>
+          <div class="field">
+            <label for="voiceRate">Velocidad de voz clara</label>
+            <select id="voiceRate">
+              <option value="0.85">Lenta y clara (0.85x)</option>
+              <option value="1" selected>Normal clara (1.0x)</option>
+              <option value="1.15">Ágil (1.15x)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-speak mini-btn" id="testClearVoiceBtn" type="button">▶️ Probar voz clara</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:4px 0;" />
+
+        <div style="font-size:12px; color:var(--muted);">
+          <strong>IA asociada (opcional):</strong> si conectas un endpoint propio o compatible con chat completions, enviará la transcripción/candidatos de voz de Santi para interpretar mejor la intención y devolver una frase clara. Sin configurar, usa el motor de entrenamiento local de Santi.
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="aiEndpoint">URL de API de IA (opcional)</label>
+            <input id="aiEndpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" />
+          </div>
+          <div class="field">
+            <label for="aiModel">Modelo</label>
+            <input id="aiModel" type="text" placeholder="gpt-4o-mini" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="aiApiKey">API Key (guardada solo en este navegador)</label>
+            <input id="aiApiKey" type="password" placeholder="sk-..." />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button class="btn-secondary" id="saveAiConfigBtn" type="button">💾 Guardar ajuste de voz / IA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Categorías -->
+      <div class="box-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:14px;">📁 Categorías</strong>
+          <div class="btn-group" style="flex:1; min-width:260px; justify-content:flex-end;">
+            <input id="newCatIcon" type="text" placeholder="Emoji (ej: 🎮)" style="width:92px;" />
+            <input id="newCatName" type="text" placeholder="Nueva categoría..." style="flex:1; min-width:170px;" />
+            <button class="btn-speak mini-btn" id="addCategoryBtn" type="button">+ Agregar</button>
+          </div>
+        </div>
+        <div class="cat-list-chips" id="catManageList"></div>
       </div>
     </section>
 
     <!-- Barra de frase -->
     <section class="phrase-box">
       <div class="phrase-top">
-        <span>MI FRASE</span>
+        <span>MI FRASE (SIEMPRE SE LEE EN VOZ CLARA)</span>
         <span id="wordCount">0/6</span>
       </div>
       <div class="phrase-strip" id="phraseStrip">
-        <span style="color: var(--muted);">Toca los pictogramas o usa tu voz para armar tu frase</span>
+        <span style="color: var(--muted);">Toca pictogramas o usa INTERPRETAR VOZ para que Santi arme su frase en voz clara</span>
       </div>
       <div class="phrase-actions">
-        <button class="btn-speak" id="speakBtn" type="button">🔊 HABLAR FRASE</button>
+        <button class="btn-speak" id="speakBtn" type="button">🔊 HABLAR EN VOZ CLARA</button>
         <button class="btn-undo" id="undoBtn" type="button">⬅️ Borrar último</button>
         <button class="btn-clear" id="clearBtn" type="button">🗑️ Limpiar</button>
       </div>
     </section>
 
-    <!-- Filtro de categorías -->
+    <!-- Categorías -->
     <nav class="categories" id="categoriesBar"></nav>
 
     <!-- Grilla de pictogramas -->
     <main class="grid" id="grid"></main>
   </div>
 
-  <!-- Modal para crear / editar pictograma con foto y voz real -->
+  <!-- Modal para crear / editar pictograma y entrenar muestras de voz de Santi -->
   <div class="modal-backdrop" id="editorModal">
     <div class="modal">
       <h2>
@@ -484,20 +559,19 @@
       </h2>
 
       <div class="field">
-        <label for="tileText">Texto del pictograma</label>
-        <input id="tileText" type="text" placeholder="Ej: Mamá, Quiero agua, Abuela..." />
+        <label for="tileText">Frase o palabra clara que dirá el sistema</label>
+        <input id="tileText" type="text" placeholder="Ej: Quiero agua, Mamá, Me duele la panza..." />
+      </div>
+
+      <div class="field">
+        <label for="tileAliases">Palabras o sonidos clave asociados (separados por coma)</label>
+        <input id="tileAliases" type="text" placeholder="Ej: agua, sed, guau, a-a" />
       </div>
 
       <div class="row-2">
         <div class="field">
           <label for="tileCategory">Categoría</label>
-          <select id="tileCategory">
-            <option value="necesidades">Necesidades</option>
-            <option value="familia">Familia</option>
-            <option value="comida">Comida y bebida</option>
-            <option value="emociones">Emociones y salud</option>
-            <option value="respuestas">Respuestas y saludos</option>
-          </select>
+          <select id="tileCategory"></select>
         </div>
         <div class="field">
           <label for="tileColor">Color del borde</label>
@@ -505,7 +579,6 @@
         </div>
       </div>
 
-      <!-- Imagen: Foto real (cámara / galería) o Emoji -->
       <div class="media-box">
         <label style="font-size: 13px; font-weight: 700; color: #cbd5e1;">Imagen (Foto real o Emoji)</label>
         <div class="preview-row">
@@ -523,19 +596,18 @@
         </div>
       </div>
 
-      <!-- Audio: Grabación de voz real de Santi o la familia -->
+      <!-- Muestras de entrenamiento de la voz/sonido de Santi -->
       <div class="media-box">
-        <label style="font-size: 13px; font-weight: 700; color: #cbd5e1;">Voz real (Santi o familiar)</label>
+        <label style="font-size: 13px; font-weight: 700; color: #cbd5e1;">🎯 Entrenar voz / sonido de Santi para esta frase</label>
         <div style="font-size: 12px; color: var(--muted);">
-          Si grabas un audio aquí, la app reproducirá esa voz real al tocar la tarjeta. Si no grabas nada, leerá el texto con voz automática.
+          Graba varias veces cómo suena Santi cuando quiere decir esto. El sistema usa estas muestras para interpretar su intención y reproducir siempre la <strong>voz clara</strong> del sistema.
         </div>
         <div class="btn-group">
-          <button class="btn-voice mini-btn" id="recordAudioBtn" type="button">🎙️ Grabar voz</button>
-          <button class="btn-clear mini-btn" id="stopAudioBtn" type="button" style="display:none;">⏹️ Detener</button>
-          <button class="btn-speak mini-btn" id="playAudioBtn" type="button" disabled>▶️ Escuchar grabación</button>
-          <button class="btn-secondary mini-btn" id="deleteAudioBtn" type="button" disabled>🗑️ Borrar voz</button>
+          <button class="btn-voice mini-btn" id="recordSampleBtn" type="button">🎙️ Grabar muestra de Santi</button>
+          <button class="btn-clear mini-btn" id="stopSampleBtn" type="button" style="display:none;">⏹️ Detener</button>
         </div>
-        <div class="rec-indicator" id="recStatus">Sin voz grabada (usará lectura automática)</div>
+        <div class="rec-indicator" id="sampleRecStatus">Listo para grabar muestras</div>
+        <div class="samples-list" id="samplesList"></div>
       </div>
 
       <div class="modal-footer">
@@ -546,60 +618,84 @@
   </div>
 
   <script>
-    // =========================================================
-    // Base de datos IndexedDB para guardar fotos y audios reales
-    // =========================================================
-    const DB_NAME = "SantiAAC_DB";
+    const DB_NAME = "SantiAAC_DB_v3";
     const DB_VERSION = 1;
     const STORE_TILES = "tiles";
+    const STORE_META = "meta";
+
+    const DEFAULT_CATEGORIES = [
+      { id: "familia", icon: "👨‍👩‍👦", name: "Familia", builtIn: true },
+      { id: "necesidades", icon: "⭐", name: "Necesidades", builtIn: true },
+      { id: "comida", icon: "🍎", name: "Comida y bebida", builtIn: true },
+      { id: "emociones", icon: "❤️", name: "Emociones y salud", builtIn: true },
+      { id: "respuestas", icon: "💬", name: "Respuestas", builtIn: true }
+    ];
 
     const DEFAULT_TILES = [
-      { id: "t1", icon: "💧", text: "Quiero agua", category: "comida", color: "#38bdf8", photo: null, audio: null },
-      { id: "t2", icon: "🍽️", text: "Tengo hambre", category: "comida", color: "#f472b6", photo: null, audio: null },
-      { id: "t3", icon: "🚽", text: "Ir al baño", category: "necesidades", color: "#facc15", photo: null, audio: null },
-      { id: "t4", icon: "💊", text: "Me duele algo", category: "emociones", color: "#fb7185", photo: null, audio: null },
-      { id: "t5", icon: "👩", text: "Mamá", category: "familia", color: "#c084fc", photo: null, audio: null },
-      { id: "t6", icon: "👨", text: "Papá", category: "familia", color: "#60a5fa", photo: null, audio: null },
-      { id: "t7", icon: "👍", text: "Sí", category: "respuestas", color: "#4ade80", photo: null, audio: null },
-      { id: "t8", icon: "👎", text: "No", category: "respuestas", color: "#f87171", photo: null, audio: null },
-      { id: "t9", icon: "😊", text: "Estoy bien", category: "emociones", color: "#34d399", photo: null, audio: null },
-      { id: "t10", icon: "😴", text: "Tengo sueño", category: "necesidades", color: "#a78bfa", photo: null, audio: null }
+      { id: "t1", icon: "💧", text: "Quiero agua", aliases: ["agua", "sed"], category: "comida", color: "#38bdf8", photo: null, voiceSamples: [] },
+      { id: "t2", icon: "🍽️", text: "Tengo hambre", aliases: ["hambre", "comer", "comida"], category: "comida", color: "#f472b6", photo: null, voiceSamples: [] },
+      { id: "t3", icon: "🚽", text: "Ir al baño", aliases: ["baño", "pis", "caca"], category: "necesidades", color: "#facc15", photo: null, voiceSamples: [] },
+      { id: "t4", icon: "💊", text: "Me duele algo", aliases: ["duele", "dolor", "mal"], category: "emociones", color: "#fb7185", photo: null, voiceSamples: [] },
+      { id: "t5", icon: "👩", text: "Mamá", aliases: ["mama", "ma"], category: "familia", color: "#c084fc", photo: null, voiceSamples: [] },
+      { id: "t6", icon: "👨", text: "Papá", aliases: ["papa", "pa"], category: "familia", color: "#60a5fa", photo: null, voiceSamples: [] },
+      { id: "t7", icon: "👍", text: "Sí", aliases: ["si", "dale", "bueno"], category: "respuestas", color: "#4ade80", photo: null, voiceSamples: [] },
+      { id: "t8", icon: "👎", text: "No", aliases: ["no", "nono"], category: "respuestas", color: "#f87171", photo: null, voiceSamples: [] },
+      { id: "t9", icon: "😊", text: "Estoy bien", aliases: ["bien", "contento", "feliz"], category: "emociones", color: "#34d399", photo: null, voiceSamples: [] },
+      { id: "t10", icon: "😴", text: "Tengo sueño", aliases: ["sueño", "dormir", "cansado"], category: "necesidades", color: "#a78bfa", photo: null, voiceSamples: [] }
     ];
 
-    const CATEGORIES = [
-      { id: "todas", label: "Todos" },
-      { id: "familia", label: "👨‍👩‍👦 Familia" },
-      { id: "necesidades", label: "⭐ Necesidades" },
-      { id: "comida", label: "🍎 Comida y bebida" },
-      { id: "emociones", label: "❤️ Emociones y salud" },
-      { id: "respuestas", label: "💬 Respuestas" }
-    ];
+    const DEFAULT_SETTINGS = {
+      voiceURI: "",
+      rate: 1.0,
+      aiEndpoint: "",
+      aiModel: "gpt-4o-mini",
+      aiApiKey: ""
+    };
 
     let db = null;
-    let tiles = [];
+    let categories = [...DEFAULT_CATEGORIES];
+    let tiles = [...DEFAULT_TILES];
+    let settings = { ...DEFAULT_SETTINGS };
     let phrase = [];
     let currentCategory = "todas";
     let familyMode = false;
 
-    // Estado del editor modal
     let editingTileId = null;
     let draftPhotoDataUrl = null;
-    let draftAudioDataUrl = null;
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let activeAudioPlayer = null;
+    let draftVoiceSamples = [];
+    let sampleRecorder = null;
+    let sampleChunks = [];
+
     let recognition = null;
+    let liveRecorder = null;
+    let liveChunks = [];
+    let liveAudioBase64 = null;
+    let lastTranscript = "";
+    let lastCandidates = [];
 
     const appRoot = document.getElementById("appRoot");
     const gridEl = document.getElementById("grid");
     const phraseStripEl = document.getElementById("phraseStrip");
     const wordCountEl = document.getElementById("wordCount");
     const statusEl = document.getElementById("statusText");
-    const familyBarEl = document.getElementById("familyBar");
+    const familySectionEl = document.getElementById("familySection");
     const categoriesBarEl = document.getElementById("categoriesBar");
+    const catManageListEl = document.getElementById("catManageList");
+    const tileCategorySelect = document.getElementById("tileCategory");
+    const voiceSelectEl = document.getElementById("voiceSelect");
+    const voiceRateEl = document.getElementById("voiceRate");
 
     function setStatus(msg) {
       statusEl.textContent = msg;
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .trim();
     }
 
     function openDatabase() {
@@ -610,23 +706,25 @@
           if (!database.objectStoreNames.contains(STORE_TILES)) {
             database.createObjectStore(STORE_TILES, { keyPath: "id" });
           }
+          if (!database.objectStoreNames.contains(STORE_META)) {
+            database.createObjectStore(STORE_META, { keyPath: "key" });
+          }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
 
-    function getAllTilesFromDB() {
+    function dbGetAllTiles() {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_TILES, "readonly");
-        const store = tx.objectStore(STORE_TILES);
-        const req = store.getAll();
+        const req = tx.objectStore(STORE_TILES).getAll();
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => reject(req.error);
       });
     }
 
-    function saveAllTilesToDB(list) {
+    function dbSaveAllTiles(list) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_TILES, "readwrite");
         const store = tx.objectStore(STORE_TILES);
@@ -637,70 +735,306 @@
       });
     }
 
-    // Reproducir tarjeta: prioriza voz real grabada; si no tiene, usa síntesis de voz
-    function playTileSound(tile) {
-      return new Promise((resolve) => {
-        if (activeAudioPlayer) {
-          activeAudioPlayer.pause();
-          activeAudioPlayer = null;
-        }
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-        }
-
-        if (tile.audio) {
-          const audio = new Audio(tile.audio);
-          activeAudioPlayer = audio;
-          setStatus("Reproduciendo voz real: " + tile.text);
-          audio.onended = () => resolve();
-          audio.onerror = () => {
-            speakTTS(tile.text).then(resolve);
-          };
-          audio.play().catch(() => {
-            speakTTS(tile.text).then(resolve);
-          });
-        } else {
-          speakTTS(tile.text).then(resolve);
-        }
+    function dbGetMeta(key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_META, "readonly");
+        const req = tx.objectStore(STORE_META).get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
       });
     }
 
-    function speakTTS(text) {
+    function dbSetMeta(key, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_META, "readwrite");
+        tx.objectStore(STORE_META).put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const esVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("es"));
+      const pool = esVoices.length > 0 ? esVoices : voices;
+
+      voiceSelectEl.innerHTML = "";
+      pool.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (settings.voiceURI && v.voiceURI === settings.voiceURI) {
+          opt.selected = true;
+        }
+        voiceSelectEl.appendChild(opt);
+      });
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function speakClear(text) {
       return new Promise((resolve) => {
-        if (!text || !("speechSynthesis" in window)) {
+        const clean = (text || "").trim();
+        if (!clean || !("speechSynthesis" in window)) {
           resolve();
           return;
         }
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "es-AR";
-        utter.rate = 0.95;
+        const utter = new SpeechSynthesisUtterance(clean);
+        const voices = window.speechSynthesis.getVoices() || [];
+        const chosen = voices.find((v) => v.voiceURI === (settings.voiceURI || voiceSelectEl.value))
+          || voices.find((v) => (v.lang || "").toLowerCase().startsWith("es"));
+        if (chosen) utter.voice = chosen;
+        utter.lang = chosen ? chosen.lang : "es-AR";
+        utter.rate = Number(settings.rate || voiceRateEl.value || 1);
+        utter.pitch = 1;
         utter.onend = () => resolve();
         utter.onerror = () => resolve();
-        setStatus("Hablando: " + text);
+        setStatus("Voz clara: " + clean);
         window.speechSynthesis.speak(utter);
       });
     }
 
     async function speakFullPhrase() {
       if (phrase.length === 0) {
-        setStatus("Primero selecciona algún pictograma");
+        setStatus("Primero selecciona o interpreta una frase");
         return;
       }
-      setStatus("Reproduciendo frase...");
-      for (const item of phrase) {
-        await playTileSound(item);
-      }
-      setStatus("Listo para comunicarse");
+      const fullText = phrase.map((p) => p.text).join(". ");
+      await speakClear(fullText);
+      setStatus("Listo · Salida siempre en voz clara");
     }
 
+    // =========================================================
+    // Interpretación de la voz de Santi + entrenamiento
+    // =========================================================
+    function matchTileFromTrainedAliases(transcript, candidates) {
+      const texts = [transcript, ...(candidates || [])]
+        .map(normalizeText)
+        .filter(Boolean);
+      if (texts.length === 0) return null;
+
+      let bestTile = null;
+      let bestScore = 0;
+
+      for (const tile of tiles) {
+        const terms = [tile.text, ...(tile.aliases || [])]
+          .map(normalizeText)
+          .filter(Boolean);
+
+        for (const t of texts) {
+          for (const term of terms) {
+            let score = 0;
+            if (t === term) score = 100;
+            else if (t.includes(term) || term.includes(t)) score = 75;
+            else {
+              const tWords = t.split(/\s+/);
+              const termWords = term.split(/\s+/);
+              const overlap = termWords.filter((w) => tWords.includes(w)).length;
+              if (overlap > 0) score = (overlap / termWords.length) * 60;
+            }
+            if (score > 0 && Array.isArray(tile.voiceSamples) && tile.voiceSamples.length > 0) {
+              score += 10;
+            }
+            if (score > bestScore) {
+              bestScore = score;
+              bestTile = tile;
+            }
+          }
+        }
+      }
+
+      return bestScore >= 40 ? bestTile : null;
+    }
+
+    async function interpretWithOptionalAI(transcript, candidates) {
+      if (!settings.aiEndpoint || !settings.aiApiKey) return null;
+      const catalog = tiles.map((t) => ({
+        text: t.text,
+        aliases: t.aliases || [],
+        trainedSamplesCount: (t.voiceSamples || []).length
+      }));
+
+      const prompt = [
+        "Eres un intérprete de comunicación AAC para Santi.",
+        "Santi habló o emitió una expresión; el reconocimiento dio:",
+        `Transcripción: "${transcript}"`,
+        `Alternativas: ${JSON.stringify(candidates || [])}`,
+        `Frases entrenadas y disponibles de Santi: ${JSON.stringify(catalog)}`,
+        "Responde ÚNICAMENTE con la frase clara y corta en español que Santi quiso comunicar, sin explicaciones."
+      ].join("\n");
+
+      const res = await fetch(settings.aiEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${settings.aiApiKey}`
+        },
+        body: JSON.stringify({
+          model: settings.aiModel || "gpt-4o-mini",
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: "Interpreta expresiones AAC y devuelve solo la frase clara en español." },
+            { role: "user", content: prompt }
+          ]
+        })
+      });
+
+      if (!res.ok) return null;
+      const data = await res.json();
+      const reply = data?.choices?.[0]?.message?.content?.trim();
+      return reply || null;
+    }
+
+    async function finalizeInterpretation() {
+      const matchedTile = matchTileFromTrainedAliases(lastTranscript, lastCandidates);
+      let interpretedText = matchedTile ? matchedTile.text : lastTranscript.trim();
+
+      if (settings.aiEndpoint && settings.aiApiKey && (lastTranscript || lastCandidates.length > 0)) {
+        try {
+          setStatus("Consultando IA asociada para afinar interpretación...");
+          const aiText = await interpretWithOptionalAI(lastTranscript, lastCandidates);
+          if (aiText) interpretedText = aiText;
+        } catch (_) {
+        }
+      }
+
+      if (!interpretedText) {
+        const trainedWithAudio = tiles.filter((t) => Array.isArray(t.voiceSamples) && t.voiceSamples.length > 0);
+        if (trainedWithAudio.length > 0) {
+          setStatus("No hubo texto claro; selecciona la frase entrenada de Santi o agrega más muestras.");
+        } else {
+          setStatus("No se detectó voz clara; entrena muestras de Santi en Modo Familia.");
+        }
+        return;
+      }
+
+      if (phrase.length < 6) {
+        phrase.push({
+          id: matchedTile ? matchedTile.id : ("interp_" + Date.now()),
+          icon: matchedTile ? matchedTile.icon : "💬",
+          photo: matchedTile ? matchedTile.photo : null,
+          text: interpretedText
+        });
+        renderPhrase();
+      }
+
+      await speakClear(interpretedText);
+      setStatus("Interpretado y leído en voz clara: " + interpretedText);
+    }
+
+    const interpretBtn = document.getElementById("interpretBtn");
+    interpretBtn.addEventListener("click", async () => {
+      if (interpretBtn.classList.contains("listening")) {
+        if (recognition) {
+          try { recognition.stop(); } catch (_) {}
+        }
+        if (liveRecorder && liveRecorder.state === "recording") {
+          liveRecorder.stop();
+        }
+        return;
+      }
+
+      lastTranscript = "";
+      lastCandidates = [];
+      liveAudioBase64 = null;
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          liveChunks = [];
+          liveRecorder = new MediaRecorder(stream);
+          liveRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) liveChunks.push(e.data);
+          };
+          liveRecorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(liveChunks, { type: liveRecorder.mimeType || "audio/webm" });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              liveAudioBase64 = reader.result;
+            };
+            reader.readAsDataURL(blob);
+          };
+          liveRecorder.start();
+        } catch (_) {}
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      interpretBtn.classList.add("listening");
+      interpretBtn.textContent = "⏹️ LISTO (INTERPRETAR)";
+      setStatus("Escuchando a Santi... habla o emite tu sonido y toca LISTO");
+
+      if (!SpeechRec) {
+        setStatus("Sin reconocimiento nativo aquí; toca LISTO al terminar");
+        return;
+      }
+
+      recognition = new SpeechRec();
+      recognition.lang = "es-AR";
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 4;
+
+      recognition.onresult = (event) => {
+        const collected = [];
+        let best = "";
+        for (let i = 0; i < event.results.length; i++) {
+          for (let j = 0; j < event.results[i].length; j++) {
+            const alt = event.results[i][j].transcript.trim();
+            if (alt) {
+              collected.push(alt);
+              if (j === 0) best = alt;
+            }
+          }
+        }
+        if (best) lastTranscript = best;
+        if (collected.length > 0) lastCandidates = collected;
+        if (lastTranscript) setStatus("Escuchado: " + lastTranscript);
+      };
+
+      recognition.onerror = () => {};
+
+      recognition.onend = async () => {
+        if (liveRecorder && liveRecorder.state === "recording") {
+          liveRecorder.stop();
+        }
+        interpretBtn.classList.remove("listening");
+        interpretBtn.textContent = "🧠 INTERPRETAR VOZ";
+        await finalizeInterpretation();
+      };
+
+      try {
+        recognition.start();
+      } catch (_) {
+        interpretBtn.classList.remove("listening");
+        interpretBtn.textContent = "🧠 INTERPRETAR VOZ";
+      }
+    });
+
+    // =========================================================
+    // Categorías y Grilla
+    // =========================================================
     function renderCategories() {
       categoriesBarEl.innerHTML = "";
-      CATEGORIES.forEach((cat) => {
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "cat-btn" + (currentCategory === "todas" ? " active" : "");
+      allBtn.textContent = "Todos";
+      allBtn.addEventListener("click", () => {
+        currentCategory = "todas";
+        renderCategories();
+        renderGrid();
+      });
+      categoriesBarEl.appendChild(allBtn);
+
+      categories.forEach((cat) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "cat-btn" + (currentCategory === cat.id ? " active" : "");
-        btn.textContent = cat.label;
+        btn.textContent = `${cat.icon || "📁"} ${cat.name}`;
         btn.addEventListener("click", () => {
           currentCategory = cat.id;
           renderCategories();
@@ -708,12 +1042,86 @@
         });
         categoriesBarEl.appendChild(btn);
       });
+
+      tileCategorySelect.innerHTML = "";
+      categories.forEach((cat) => {
+        const opt = document.createElement("option");
+        opt.value = cat.id;
+        opt.textContent = `${cat.icon || "📁"} ${cat.name}`;
+        tileCategorySelect.appendChild(opt);
+      });
+
+      renderCategoryManager();
     }
+
+    function renderCategoryManager() {
+      catManageListEl.innerHTML = "";
+      categories.forEach((cat) => {
+        const chip = document.createElement("span");
+        chip.className = "cat-manage-chip";
+        chip.textContent = `${cat.icon || "📁"} ${cat.name}`;
+
+        const renameBtn = document.createElement("button");
+        renameBtn.type = "button";
+        renameBtn.className = "btn-undo mini-btn";
+        renameBtn.textContent = "✏️";
+        renameBtn.title = "Editar categoría";
+        renameBtn.addEventListener("click", async () => {
+          const nuevoNombre = prompt("Nuevo nombre para la categoría:", cat.name);
+          if (!nuevoNombre || !nuevoNombre.trim()) return;
+          const nuevoEmoji = prompt("Nuevo emoji para la categoría:", cat.icon || "📁");
+          cat.name = nuevoNombre.trim();
+          if (nuevoEmoji && nuevoEmoji.trim()) cat.icon = nuevoEmoji.trim();
+          await dbSetMeta("categories", categories);
+          renderCategories();
+          setStatus("Categoría actualizada");
+        });
+        chip.appendChild(renameBtn);
+
+        if (!cat.builtIn) {
+          const delCatBtn = document.createElement("button");
+          delCatBtn.type = "button";
+          delCatBtn.className = "btn-clear mini-btn";
+          delCatBtn.textContent = "✕";
+          delCatBtn.title = "Eliminar categoría";
+          delCatBtn.addEventListener("click", async () => {
+            if (!confirm(`¿Eliminar la categoría "${cat.name}"?`)) return;
+            tiles = tiles.map((t) => (t.category === cat.id ? { ...t, category: "necesidades" } : t));
+            categories = categories.filter((c) => c.id !== cat.id);
+            if (currentCategory === cat.id) currentCategory = "todas";
+            await Promise.all([dbSetMeta("categories", categories), dbSaveAllTiles(tiles)]);
+            renderCategories();
+            renderGrid();
+            setStatus("Categoría eliminada");
+          });
+          chip.appendChild(delCatBtn);
+        }
+
+        catManageListEl.appendChild(chip);
+      });
+    }
+
+    document.getElementById("addCategoryBtn").addEventListener("click", async () => {
+      const iconInput = document.getElementById("newCatIcon");
+      const nameInput = document.getElementById("newCatName");
+      const name = nameInput.value.trim();
+      const icon = iconInput.value.trim() || "📁";
+      if (!name) {
+        alert("Escribe un nombre para la nueva categoría.");
+        return;
+      }
+      categories.push({ id: "cat_" + Date.now(), icon, name, builtIn: false });
+      await dbSetMeta("categories", categories);
+      iconInput.value = "";
+      nameInput.value = "";
+      renderCategories();
+      setStatus(`Categoría "${name}" agregada`);
+    });
 
     function renderPhrase() {
       wordCountEl.textContent = `${phrase.length}/6`;
       if (phrase.length === 0) {
-        phraseStripEl.innerHTML = `<span style="color: var(--muted);">Toca los pictogramas o usa tu voz para armar tu frase</span>`;
+        phraseStripEl.innerHTML = `<span style="color: var(--muted);">Toca pictogramas o usa INTERPRETAR VOZ para que Santi arme su frase en voz clara</span>`;
         return;
       }
       phraseStripEl.innerHTML = "";
@@ -747,21 +1155,21 @@
         const wrap = document.createElement("div");
         wrap.className = "tile-wrap";
 
-        if (tile.audio) {
+        const samplesCount = (tile.voiceSamples || []).length;
+        if (samplesCount > 0) {
           const badge = document.createElement("span");
-          badge.className = "voice-badge";
-          badge.textContent = "🎙️ Voz";
+          badge.className = "train-badge";
+          badge.textContent = `🎯 ${samplesCount}`;
           wrap.appendChild(badge);
         }
 
-        // Botones de editar y borrar visibles en Modo Familia
         const editActions = document.createElement("div");
         editActions.className = "tile-edit-actions";
 
         const editBtn = document.createElement("button");
         editBtn.type = "button";
         editBtn.className = "btn-undo mini-btn";
-        editBtn.title = "Editar tarjeta";
+        editBtn.title = "Editar y entrenar voz";
         editBtn.textContent = "✏️";
         editBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -777,7 +1185,7 @@
           e.stopPropagation();
           if (confirm(`¿Eliminar "${tile.text}"?`)) {
             tiles = tiles.filter((t) => t.id !== tile.id);
-            await saveAllTilesToDB(tiles);
+            await dbSaveAllTiles(tiles);
             renderGrid();
             setStatus("Tarjeta eliminada");
           }
@@ -817,7 +1225,7 @@
           } else {
             setStatus("Máximo de 6 elementos en la frase");
           }
-          playTileSound(tile);
+          speakClear(tile.text);
         });
 
         wrap.appendChild(btn);
@@ -826,20 +1234,19 @@
     }
 
     // =========================================================
-    // Modal de Edición / Creación (Foto + Grabación de voz)
+    // Modal de edición + entrenamiento de muestras de voz de Santi
     // =========================================================
     const editorModal = document.getElementById("editorModal");
     const modalTitle = document.getElementById("modalTitle");
     const tileTextInput = document.getElementById("tileText");
-    const tileCategorySelect = document.getElementById("tileCategory");
+    const tileAliasesInput = document.getElementById("tileAliases");
     const tileColorInput = document.getElementById("tileColor");
     const tileIconInput = document.getElementById("tileIcon");
     const mediaPreview = document.getElementById("mediaPreview");
-    const recStatus = document.getElementById("recStatus");
-    const recordAudioBtn = document.getElementById("recordAudioBtn");
-    const stopAudioBtn = document.getElementById("stopAudioBtn");
-    const playAudioBtn = document.getElementById("playAudioBtn");
-    const deleteAudioBtn = document.getElementById("deleteAudioBtn");
+    const sampleRecStatus = document.getElementById("sampleRecStatus");
+    const samplesListEl = document.getElementById("samplesList");
+    const recordSampleBtn = document.getElementById("recordSampleBtn");
+    const stopSampleBtn = document.getElementById("stopSampleBtn");
 
     function updateMediaPreview() {
       mediaPreview.innerHTML = "";
@@ -852,43 +1259,65 @@
       }
     }
 
-    function updateAudioControls() {
-      if (draftAudioDataUrl) {
-        recStatus.textContent = "✅ Voz real grabada y lista";
-        recStatus.style.color = "#86efac";
-        playAudioBtn.disabled = false;
-        deleteAudioBtn.disabled = false;
-      } else {
-        recStatus.textContent = "Sin voz grabada (usará lectura automática)";
-        recStatus.style.color = "#94a3b8";
-        playAudioBtn.disabled = true;
-        deleteAudioBtn.disabled = true;
+    function renderDraftSamples() {
+      samplesListEl.innerHTML = "";
+      if (draftVoiceSamples.length === 0) {
+        samplesListEl.innerHTML = `<span style="font-size:12px; color:var(--muted);">Aún no hay muestras grabadas para esta frase.</span>`;
+        return;
       }
+      draftVoiceSamples.forEach((sample, idx) => {
+        const pill = document.createElement("span");
+        pill.className = "sample-pill";
+        pill.textContent = `Muestra ${idx + 1}`;
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "btn-speak mini-btn";
+        playBtn.textContent = "▶️";
+        playBtn.title = "Escuchar muestra grabada";
+        playBtn.addEventListener("click", () => new Audio(sample.audio).play());
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-clear mini-btn";
+        delBtn.textContent = "✕";
+        delBtn.title = "Quitar muestra";
+        delBtn.addEventListener("click", () => {
+          draftVoiceSamples.splice(idx, 1);
+          renderDraftSamples();
+        });
+
+        pill.appendChild(playBtn);
+        pill.appendChild(delBtn);
+        samplesListEl.appendChild(pill);
+      });
     }
 
     function openEditorModal(tile = null) {
       editingTileId = tile ? tile.id : null;
-      modalTitle.textContent = tile ? "Editar pictograma" : "Nuevo pictograma";
+      modalTitle.textContent = tile ? "Editar pictograma y entrenar voz" : "Nuevo pictograma";
       tileTextInput.value = tile ? tile.text : "";
-      tileCategorySelect.value = tile ? (tile.category || "necesidades") : (currentCategory === "todas" ? "necesidades" : currentCategory);
+      tileAliasesInput.value = tile && Array.isArray(tile.aliases) ? tile.aliases.join(", ") : "";
+      const fallbackCat = categories[0] ? categories[0].id : "necesidades";
+      tileCategorySelect.value = tile ? (tile.category || fallbackCat) : (currentCategory === "todas" ? fallbackCat : currentCategory);
       tileColorInput.value = tile ? (tile.color || "#38bdf8") : "#38bdf8";
       tileIconInput.value = tile ? (tile.icon || "") : "💬";
       draftPhotoDataUrl = tile ? (tile.photo || null) : null;
-      draftAudioDataUrl = tile ? (tile.audio || null) : null;
+      draftVoiceSamples = tile && Array.isArray(tile.voiceSamples) ? [...tile.voiceSamples] : [];
+      sampleRecStatus.textContent = "Listo para grabar muestras";
 
       updateMediaPreview();
-      updateAudioControls();
+      renderDraftSamples();
       editorModal.classList.add("open");
     }
 
     function closeEditorModal() {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
+      if (sampleRecorder && sampleRecorder.state === "recording") {
+        sampleRecorder.stop();
       }
       editorModal.classList.remove("open");
     }
 
-    // Redimensionar foto para optimizar almacenamiento en dispositivo
     function processImageFile(file) {
       if (!file) return;
       const reader = new FileReader();
@@ -908,8 +1337,7 @@
           const canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
           draftPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.82);
           updateMediaPreview();
         };
@@ -918,12 +1346,8 @@
       reader.readAsDataURL(file);
     }
 
-    document.getElementById("takePhotoBtn").addEventListener("click", () => {
-      document.getElementById("cameraInput").click();
-    });
-    document.getElementById("pickPhotoBtn").addEventListener("click", () => {
-      document.getElementById("galleryInput").click();
-    });
+    document.getElementById("takePhotoBtn").addEventListener("click", () => document.getElementById("cameraInput").click());
+    document.getElementById("pickPhotoBtn").addEventListener("click", () => document.getElementById("galleryInput").click());
     document.getElementById("cameraInput").addEventListener("change", (e) => {
       processImageFile(e.target.files[0]);
       e.target.value = "";
@@ -938,95 +1362,99 @@
     });
     tileIconInput.addEventListener("input", updateMediaPreview);
 
-    // Grabación de voz real con micrófono (MediaRecorder)
-    recordAudioBtn.addEventListener("click", async () => {
+    recordSampleBtn.addEventListener("click", async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        alert("Tu navegador bloqueó el micrófono. Asegúrate de abrir la app en HTTPS (Chrome en Android).");
+        alert("El micrófono requiere conexión HTTPS.");
         return;
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        recordedChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
-
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) recordedChunks.push(e.data);
+        sampleChunks = [];
+        sampleRecorder = new MediaRecorder(stream);
+        sampleRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) sampleChunks.push(e.data);
         };
-
-        mediaRecorder.onstop = () => {
+        sampleRecorder.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          const blob = new Blob(sampleChunks, { type: sampleRecorder.mimeType || "audio/webm" });
           const reader = new FileReader();
           reader.onloadend = () => {
-            draftAudioDataUrl = reader.result;
-            updateAudioControls();
+            draftVoiceSamples.push({ id: "smp_" + Date.now(), audio: reader.result });
+            renderDraftSamples();
+            sampleRecStatus.textContent = "✅ Muestra guardada. Puedes grabar otra o guardar la tarjeta.";
           };
           reader.readAsDataURL(blob);
-          recordAudioBtn.style.display = "inline-flex";
-          stopAudioBtn.style.display = "none";
+          recordSampleBtn.style.display = "inline-flex";
+          stopSampleBtn.style.display = "none";
         };
-
-        mediaRecorder.start();
-        recordAudioBtn.style.display = "none";
-        stopAudioBtn.style.display = "inline-flex";
-        recStatus.textContent = "🔴 Grabando... habla ahora y pulsa Detener";
-        recStatus.style.color = "#fca5a5";
+        sampleRecorder.start();
+        recordSampleBtn.style.display = "none";
+        stopSampleBtn.style.display = "inline-flex";
+        sampleRecStatus.textContent = "🔴 Grabando muestra de Santi... toca Detener";
       } catch (err) {
-        alert("No se pudo acceder al micrófono: " + err.message);
+        alert("No se pudo usar el micrófono: " + err.message);
       }
     });
 
-    stopAudioBtn.addEventListener("click", () => {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
+    stopSampleBtn.addEventListener("click", () => {
+      if (sampleRecorder && sampleRecorder.state === "recording") {
+        sampleRecorder.stop();
       }
-    });
-
-    playAudioBtn.addEventListener("click", () => {
-      if (!draftAudioDataUrl) return;
-      const audio = new Audio(draftAudioDataUrl);
-      audio.play();
-    });
-
-    deleteAudioBtn.addEventListener("click", () => {
-      draftAudioDataUrl = null;
-      updateAudioControls();
     });
 
     document.getElementById("saveTileBtn").addEventListener("click", async () => {
       const text = tileTextInput.value.trim();
       if (!text) {
-        alert("Escribe un texto para el pictograma.");
+        alert("Escribe la frase o palabra clara.");
         return;
       }
-      const newTileData = {
+      const aliases = tileAliasesInput.value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const tileData = {
         id: editingTileId || ("t_" + Date.now()),
         text,
+        aliases,
         category: tileCategorySelect.value,
         color: tileColorInput.value,
         icon: tileIconInput.value.trim() || "💬",
         photo: draftPhotoDataUrl,
-        audio: draftAudioDataUrl
+        voiceSamples: draftVoiceSamples
       };
 
       if (editingTileId) {
-        tiles = tiles.map((t) => (t.id === editingTileId ? newTileData : t));
+        tiles = tiles.map((t) => (t.id === editingTileId ? tileData : t));
       } else {
-        tiles.push(newTileData);
+        tiles.push(tileData);
       }
 
-      await saveAllTilesToDB(tiles);
+      await dbSaveAllTiles(tiles);
       renderGrid();
       closeEditorModal();
-      setStatus(editingTileId ? "Tarjeta actualizada" : "Pictograma agregado");
+      setStatus("Tarjeta y entrenamiento guardados");
     });
 
     document.getElementById("closeModalBtn").addEventListener("click", closeEditorModal);
     document.getElementById("cancelModalBtn").addEventListener("click", closeEditorModal);
 
-    // =========================================================
-    // Eventos principales de la app
-    // =========================================================
+    document.getElementById("testClearVoiceBtn").addEventListener("click", () => {
+      settings.voiceURI = voiceSelectEl.value;
+      settings.rate = Number(voiceRateEl.value || 1);
+      speakClear("Hola, esta es la voz clara de Santi.");
+    });
+
+    document.getElementById("saveAiConfigBtn").addEventListener("click", async () => {
+      settings.voiceURI = voiceSelectEl.value;
+      settings.rate = Number(voiceRateEl.value || 1);
+      settings.aiEndpoint = document.getElementById("aiEndpoint").value.trim();
+      settings.aiModel = document.getElementById("aiModel").value.trim() || "gpt-4o-mini";
+      settings.aiApiKey = document.getElementById("aiApiKey").value.trim();
+      await dbSetMeta("settings", settings);
+      setStatus("Ajustes de voz clara e IA guardados");
+    });
+
     document.getElementById("speakBtn").addEventListener("click", speakFullPhrase);
 
     document.getElementById("undoBtn").addEventListener("click", () => {
@@ -1044,34 +1472,37 @@
     document.getElementById("familyBtn").addEventListener("click", (e) => {
       familyMode = !familyMode;
       e.currentTarget.classList.toggle("active", familyMode);
-      familyBarEl.classList.toggle("open", familyMode);
+      familySectionEl.classList.toggle("open", familyMode);
       appRoot.classList.toggle("editing", familyMode);
     });
 
     document.getElementById("openNewModalBtn").addEventListener("click", () => openEditorModal(null));
 
-    document.getElementById("resetTilesBtn").addEventListener("click", async () => {
-      if (confirm("¿Restaurar los pictogramas iniciales? Se borrarán los cambios actuales.")) {
-        tiles = [...DEFAULT_TILES];
-        await saveAllTilesToDB(tiles);
-        renderGrid();
-        setStatus("Pictogramas base restaurados");
+    function pedirClave(claveEsperada, accionNombre) {
+      const ingresada = prompt(`Ingresa la contraseña para ${accionNombre}:`);
+      if (ingresada === null) return false;
+      if (ingresada.trim() !== claveEsperada) {
+        alert("Contraseña incorrecta.");
+        return false;
       }
-    });
+      return true;
+    }
 
-    // Exportar e Importar respaldo completo (incluye fotos y audios)
     document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(tiles)], { type: "application/json" });
+      if (!pedirClave("1", "EXPORTAR respaldo")) return;
+      const payload = { categories, tiles };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = "respaldo-santi-aac.json";
       a.click();
       URL.revokeObjectURL(url);
-      setStatus("Respaldo descargado");
+      setStatus("Respaldo exportado con clave 1");
     });
 
     document.getElementById("importBtn").addEventListener("click", () => {
+      if (!pedirClave("2", "IMPORTAR respaldo")) return;
       document.getElementById("importFileInput").click();
     });
 
@@ -1082,69 +1513,71 @@
       reader.onload = async (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             tiles = parsed;
-            await saveAllTilesToDB(tiles);
-            renderGrid();
-            setStatus("Respaldo restaurado correctamente");
+            await dbSaveAllTiles(tiles);
+          } else if (parsed && Array.isArray(parsed.tiles)) {
+            tiles = parsed.tiles;
+            if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+              categories = parsed.categories;
+              await dbSetMeta("categories", categories);
+            }
+            await dbSaveAllTiles(tiles);
+          } else {
+            alert("Archivo de respaldo no válido.");
+            return;
           }
+          renderCategories();
+          renderGrid();
+          setStatus("Respaldo importado con clave 2");
         } catch (_) {
-          alert("El archivo de respaldo no es válido.");
+          alert("No se pudo leer el archivo de respaldo.");
         }
       };
       reader.readAsText(file);
       e.target.value = "";
     });
 
-    // Escuchar voz (SpeechRecognition)
-    const micBtn = document.getElementById("micBtn");
-    micBtn.addEventListener("click", () => {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        setStatus("Reconocimiento de voz no disponible aquí; usa Chrome en HTTPS.");
-        return;
-      }
-      if (!recognition) {
-        recognition = new SpeechRec();
-        recognition.lang = "es-AR";
-        recognition.interimResults = false;
-        recognition.onstart = () => {
-          micBtn.classList.add("listening");
-          setStatus("Escuchando... habla ahora");
-        };
-        recognition.onresult = (event) => {
-          const transcript = event.results[0][0].transcript.trim();
-          if (transcript && phrase.length < 6) {
-            const item = { icon: "🎤", text: transcript, photo: null, audio: null };
-            phrase.push(item);
-            renderPhrase();
-            speakTTS(transcript);
-          }
-        };
-        recognition.onerror = (err) => {
-          setStatus("Error de micrófono: " + err.error);
-        };
-        recognition.onend = () => {
-          micBtn.classList.remove("listening");
-        };
-      }
-      try { recognition.start(); } catch (_) {}
+    document.getElementById("resetTilesBtn").addEventListener("click", async () => {
+      if (!pedirClave("3", "RESTAURAR BASE")) return;
+      if (!confirm("¿Seguro que quieres restaurar la base inicial?")) return;
+      categories = [...DEFAULT_CATEGORIES];
+      tiles = [...DEFAULT_TILES];
+      currentCategory = "todas";
+      await Promise.all([dbSetMeta("categories", categories), dbSaveAllTiles(tiles)]);
+      renderCategories();
+      renderGrid();
+      setStatus("Base restaurada con clave 3");
     });
 
-    // Inicialización
     (async function init() {
       try {
         db = await openDatabase();
-        const stored = await getAllTilesFromDB();
-        if (stored.length > 0) {
-          tiles = stored;
-        } else {
-          tiles = [...DEFAULT_TILES];
-          await saveAllTilesToDB(tiles);
+        const [storedTiles, storedCats, storedSettings] = await Promise.all([
+          dbGetAllTiles(),
+          dbGetMeta("categories"),
+          dbGetMeta("settings")
+        ]);
+        if (storedSettings) {
+          settings = { ...DEFAULT_SETTINGS, ...storedSettings };
+          document.getElementById("aiEndpoint").value = settings.aiEndpoint || "";
+          document.getElementById("aiModel").value = settings.aiModel || "gpt-4o-mini";
+          document.getElementById("aiApiKey").value = settings.aiApiKey || "";
+          voiceRateEl.value = String(settings.rate || 1);
         }
-      } catch (_) {
-        tiles = [...DEFAULT_TILES];
-      }
+        if (Array.isArray(storedCats) && storedCats.length > 0) {
+          categories = storedCats;
+        } else {
+          await dbSetMeta("categories", categories);
+        }
+        if (Array.isArray(storedTiles) && storedTiles.length > 0) {
+          tiles = storedTiles;
+        } else {
+          await dbSaveAllTiles(tiles);
+        }
+      } catch (_) {}
+
+      populateVoices();
       renderCategories();
       renderPhrase();
       renderGrid();
