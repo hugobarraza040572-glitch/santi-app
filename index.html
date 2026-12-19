@@ -245,6 +245,26 @@
       font-weight: 700;
     }
 
+    .cat-tile {
+      width: 100%;
+      background: var(--card);
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+      padding: 14px 10px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text);
+      text-align: center;
+    }
+    .cat-tile:hover { background: var(--card-hover); }
+    .cat-tile .icon { font-size: 56px; line-height: 1; }
+    .cat-tile .label { font-size: 17px; font-weight: 800; line-height: 1.2; }
+    .cat-tile .count { font-size: 12px; color: var(--muted); font-weight: 700; }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
@@ -420,13 +440,14 @@
       <div class="brand">
         <div class="logo">S</div>
         <div>
-          <h1>Santi</h1>
+          <h1>Santi <small id="appVersion" style="font-size:12px; color:var(--muted); font-weight:600;"></small></h1>
           <div class="status" id="statusText">Listo · Salida siempre en voz clara</div>
         </div>
       </div>
       <div class="controls">
         <button class="btn-voice" id="interpretBtn" type="button">🧠 INTERPRETAR VOZ</button>
         <button class="btn-secondary" id="cloudBtn" type="button">☁️ Entrar a la nube</button>
+        <button class="btn-secondary" id="viewModeBtn" type="button">🗂️ Vista: Categorías</button>
         <button class="btn-mode" id="familyBtn" type="button">⚙️ Modo Familia</button>
       </div>
     </header>
@@ -442,6 +463,7 @@
         <div class="btn-group">
           <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
           <button class="btn-secondary" id="addAdultPackBtn" type="button">📦 Sumar pictogramas adulto</button>
+          <button class="btn-secondary" id="historyBtn" type="button">📜 Historial</button>
           <button class="btn-secondary" id="syncNowBtn" type="button">☁️ Sincronizar ahora</button>
           <button class="btn-secondary" id="exportBtn" type="button">🔒 Exportar (1)</button>
           <button class="btn-secondary" id="importBtn" type="button">🔒 Importar (2)</button>
@@ -539,10 +561,19 @@
 
     <div class="toolbar-row">
       <nav class="categories" id="categoriesBar"></nav>
-      <input id="searchInput" class="search-box" type="search" placeholder="🔍 Buscar pictograma..." />
+      <button class="btn-secondary mini-btn" id="searchToggleBtn" type="button" title="Buscar pictograma">🔍</button>
+      <input id="searchInput" class="search-box" type="search" placeholder="Buscar pictograma..." style="display:none;" />
     </div>
 
     <main class="grid" id="grid"></main>
+  </div>
+
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal">
+      <h2><span>📜 Historial de cambios</span><button class="btn-secondary mini-btn" id="closeHistoryBtn" type="button">✕</button></h2>
+      <div class="note-help">Últimos 30 cambios de tarjetas, con fecha y correo de quien los hizo. "Deshacer" vuelve la tarjeta a como estaba.</div>
+      <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="editorModal">
@@ -611,25 +642,7 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getAuth,
-      onAuthStateChanged,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      sendEmailVerification,
-      signOut
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      collection,
-      setDoc,
-      updateDoc,
-      deleteDoc,
-      onSnapshot,
-      arrayUnion
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    // Modo individual: sin Firebase ni cuentas. Todo queda guardado en este celular.
 
     const firebaseConfig = {
       apiKey: "AIzaSyDv9g3juHE3PJonLIOKYvUqLw-2PL7sB-Q",
@@ -642,6 +655,8 @@
     };
 
     // ---------- Constantes ----------
+    // Versión visible de la app. Subí este número en cada cambio publicado.
+    const APP_VERSION = "1.3.1";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -740,7 +755,7 @@
     let settings = { ...DEFAULT_SETTINGS };
 
     let phrase = [];
-    let currentCategory = "todas";
+    let currentCategory = null; // null = pantalla de categorías
     let searchQuery = "";
     let familyMode = false;
 
@@ -749,6 +764,9 @@
     let draftVoiceSamples = [];
     let sampleRecorder = null;
     let sampleChunks = [];
+    let sampleTimer = null;
+    let viewMode = "categorias"; // "categorias": pantalla de categorías | "todos": pantalla con buscador
+    let historyColRef = null;
 
     let recognition = null;
     let lastTranscript = "";
@@ -885,6 +903,30 @@
         await txDone(tx2);
       }
       return true;
+    }
+
+    // ---------- Historial de cambios (nube) ----------
+    // Cada cambio de una tarjeta queda con fecha, correo y la tarjeta antes y después.
+    // Si la tarjeta es demasiado pesada para guardar dos copias, el cambio queda registrado sin opción de deshacer.
+    async function logHistory(action, before, after) {
+      if (!historyColRef || !currentUser) return;
+      const ref = after || before || {};
+      const size = (before ? byteLength(before) : 0) + (after ? byteLength(after) : 0);
+      const undoable = size < 900000;
+      try {
+        await addDoc(historyColRef, {
+          at: Date.now(),
+          by: currentUser.email,
+          action,
+          tileId: ref.id || "",
+          text: ref.text || "",
+          undoable,
+          before: undoable && before ? clone(before) : null,
+          after: undoable && after ? clone(after) : null
+        });
+      } catch (err) {
+        console.warn("Historial:", err);
+      }
     }
 
     // ---------- Nube (Firestore) ----------
@@ -1046,6 +1088,7 @@
         auth = getAuth(app);
         boardDocRef = doc(firestore, "santi_aac", GROUP_ID);
         tilesColRef = collection(firestore, "santi_aac", GROUP_ID, "tiles");
+        historyColRef = collection(firestore, "santi_aac", GROUP_ID, "history");
 
         // La nube solo se conecta con una cuenta verificada. Sin sesión, la app funciona en este dispositivo.
         onAuthStateChanged(auth, (user) => {
@@ -1391,12 +1434,22 @@
       const bar = $("categoriesBar");
       bar.innerHTML = "";
 
+      const homeMode = viewMode === "categorias";
+      $("viewModeBtn").textContent = homeMode ? "🗂️ Vista: Categorías" : "🔤 Vista: Todos";
+      $("searchToggleBtn").style.display = homeMode ? "none" : "inline-flex";
+      if (homeMode) {
+        const input = $("searchInput");
+        input.style.display = "none";
+        input.value = "";
+        searchQuery = "";
+      }
+
       const allBtn = document.createElement("button");
       allBtn.type = "button";
-      allBtn.className = "cat-btn" + (currentCategory === "todas" ? " active" : "");
-      allBtn.textContent = `Todos (${tiles.length})`;
+      allBtn.className = "cat-btn" + ((homeMode ? currentCategory === null : currentCategory === "todas") ? " active" : "");
+      allBtn.textContent = homeMode ? "🏠 Inicio" : `Todos (${tiles.length})`;
       allBtn.addEventListener("click", () => {
-        currentCategory = "todas";
+        currentCategory = homeMode ? null : "todas";
         renderCategories();
         renderGrid();
       });
@@ -1505,6 +1558,30 @@
       renderCategories();
     });
 
+    $("searchToggleBtn").addEventListener("click", () => {
+      const input = $("searchInput");
+      const show = input.style.display === "none";
+      input.style.display = show ? "" : "none";
+      if (show) input.focus();
+      else {
+        input.value = "";
+        searchQuery = "";
+        renderGrid();
+      }
+    });
+
+    $("viewModeBtn").addEventListener("click", async () => {
+      viewMode = viewMode === "categorias" ? "todos" : "categorias";
+      currentCategory = viewMode === "categorias" ? null : "todas";
+      searchQuery = "";
+      await saveMetaLocal({ viewMode });
+      renderCategories();
+      renderGrid();
+    });
+
+    $("historyBtn").addEventListener("click", openHistory);
+    $("closeHistoryBtn").addEventListener("click", () => $("historyModal").classList.remove("open"));
+
     $("searchInput").addEventListener("input", (e) => {
       searchQuery = normalizeText(e.target.value);
       renderGrid();
@@ -1541,6 +1618,33 @@
     function renderGrid() {
       const grid = $("grid");
       grid.innerHTML = "";
+
+      // Pantalla de categorías: un ícono grande por categoría, sin buscador.
+      if (viewMode === "categorias" && currentCategory === null) {
+        categories.forEach((cat) => {
+          const count = tiles.filter((t) => t.category === cat.id).length;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-tile";
+          const ic = document.createElement("span");
+          ic.className = "icon";
+          ic.textContent = cat.icon || "📁";
+          const lb = document.createElement("span");
+          lb.className = "label";
+          lb.textContent = cat.name;
+          const ct = document.createElement("span");
+          ct.className = "count";
+          ct.textContent = `${count} pictogramas`;
+          btn.append(ic, lb, ct);
+          btn.addEventListener("click", () => {
+            currentCategory = cat.id;
+            renderCategories();
+            renderGrid();
+          });
+          grid.appendChild(btn);
+        });
+        return;
+      }
       const visible = tiles.filter((t) => {
         const matchesCat = currentCategory === "todas" || (t.category || "hogar") === currentCategory;
         if (!matchesCat) return false;
@@ -1588,6 +1692,7 @@
           await saveMetaLocal();
           await removeTileCloud(tile.id);
           await pushMeta();
+          await logHistory("borró tarjeta", tile, null);
           renderCategories();
           renderGrid();
         });
@@ -1761,6 +1866,7 @@
           if (e.data.size > 0) sampleChunks.push(e.data);
         };
         sampleRecorder.onstop = () => {
+          clearTimeout(sampleTimer);
           stream.getTracks().forEach((t) => t.stop());
           const blob = new Blob(sampleChunks, { type: sampleRecorder.mimeType || "audio/webm" });
           const reader = new FileReader();
@@ -1775,7 +1881,8 @@
         };
         sampleRecorder.start();
         // Corte automático: cada muestra dura como máximo SAMPLE_MAX_SECONDS.
-        setTimeout(() => {
+        clearTimeout(sampleTimer);
+        sampleTimer = setTimeout(() => {
           if (sampleRecorder && sampleRecorder.state === "recording") sampleRecorder.stop();
         }, SAMPLE_MAX_SECONDS * 1000);
         $("recordSampleBtn").style.display = "none";
@@ -1810,6 +1917,7 @@
         updatedAt: Date.now()
       };
 
+      const prevTile = tiles.find((t) => t.id === id) || null;
       deletedTileIds = deletedTileIds.filter((x) => x !== id);
       const idx = tiles.findIndex((t) => t.id === id);
       if (idx >= 0) tiles[idx] = tile;
@@ -1819,6 +1927,7 @@
       await saveMetaLocal();
       const uploaded = await pushTile(tile);
       await pushMeta();
+      await logHistory(prevTile ? "editó tarjeta" : "creó tarjeta", prevTile, tile);
       renderCategories();
       renderGrid();
       closeEditorModal();
@@ -1828,6 +1937,120 @@
     $("openNewModalBtn").addEventListener("click", () => openEditorModal(null));
     $("closeModalBtn").addEventListener("click", closeEditorModal);
     $("cancelModalBtn").addEventListener("click", closeEditorModal);
+
+    // ---------- Historial: ver y deshacer ----------
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function openHistory() {
+      if (!historyColRef || !currentUser) {
+        alert("Para ver el historial tenés que entrar a la nube con tu cuenta.");
+        return;
+      }
+      $("historyModal").classList.add("open");
+      const list = $("historyList");
+      list.innerHTML = `<span class="note-help">Cargando historial...</span>`;
+      try {
+        const snap = await getDocs(query(historyColRef, orderBy("at", "desc"), limit(30)));
+        list.innerHTML = "";
+        if (snap.empty) {
+          list.innerHTML = `<span class="note-help">Todavía no hay cambios registrados.</span>`;
+          return;
+        }
+        snap.docs.forEach((d) => {
+          const h = { id: d.id, ...d.data() };
+          const row = document.createElement("div");
+          row.className = "box-card";
+          const info = document.createElement("div");
+          info.style.fontSize = "13px";
+          info.innerHTML = `<b>${escapeHtml(h.action)}</b> · "${escapeHtml(h.text)}"<br><span class="note-help">${new Date(h.at).toLocaleString("es-AR")} · ${escapeHtml(h.by)}</span>`;
+          row.appendChild(info);
+          const undo = document.createElement("button");
+          undo.type = "button";
+          undo.className = "btn-undo mini-btn";
+          undo.textContent = h.undoable ? "↩️ Deshacer este cambio" : "Sin opción de deshacer (tarjeta muy pesada)";
+          undo.disabled = !h.undoable;
+          undo.addEventListener("click", async () => {
+            if (!confirm(`¿Deshacer: ${h.action} de "${h.text}"?`)) return;
+            await undoHistoryEntry(h);
+            openHistory();
+          });
+          row.appendChild(undo);
+          list.appendChild(row);
+        });
+      } catch (err) {
+        console.warn(err);
+        list.innerHTML = `<span class="note-help" style="color:#fcd34d;">No se pudo leer el historial. Revisá las reglas de Firestore.</span>`;
+      }
+    }
+
+    // Deshace un cambio: la tarjeta vuelve a como estaba antes (o se quita si se había creado).
+    async function undoHistoryEntry(h) {
+      const id = h.tileId;
+      if (!id || !h.undoable) return;
+      await createBackup(`antes de deshacer: ${h.action} "${h.text}"`);
+      if (h.before) {
+        const restored = { ...clone(h.before), updatedAt: Date.now() };
+        deletedTileIds = deletedTileIds.filter((x) => x !== id);
+        const idx = tiles.findIndex((t) => t.id === id);
+        if (idx >= 0) tiles[idx] = restored;
+        else tiles.push(restored);
+        await saveTilesLocal();
+        await saveMetaLocal();
+        await pushTile(restored);
+      } else {
+        tiles = tiles.filter((t) => t.id !== id);
+        if (!deletedTileIds.includes(id)) deletedTileIds.push(id);
+        await saveTilesLocal([id]);
+        await saveMetaLocal();
+        await removeTileCloud(id);
+      }
+      await pushMeta();
+      await logHistory(`deshizo: ${h.action}`, h.after, h.before);
+      renderCategories();
+      renderGrid();
+      setStatus("Cambio deshecho", "ok");
+    }
+
+    // ---------- Respaldo cifrado (la contraseña la elige cada persona) ----------
+    const BACKUP_FORMAT = "santi-respaldo-cifrado-v1";
+
+    function toB64(buf) {
+      const bytes = new Uint8Array(buf);
+      let s = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+
+    function fromB64(s) {
+      return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    }
+
+    async function deriveBackupKey(pass, salt) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" },
+        base,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptBackup(payload, pass) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveBackupKey(pass, salt);
+      const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
+      return { format: BACKUP_FORMAT, salt: toB64(salt), iv: toB64(iv), data: toB64(data) };
+    }
+
+    async function decryptBackup(box, pass) {
+      const key = await deriveBackupKey(pass, fromB64(box.salt));
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(box.iv) }, key, fromB64(box.data));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
 
     // ---------- Modo Familia ----------
     // Las claves son un control de la interfaz, no seguridad real.
@@ -1905,21 +2128,43 @@
     });
 
     // Exporta tarjetas y categorías. La clave de IA nunca se incluye.
-    $("exportBtn").addEventListener("click", () => {
+    $("exportBtn").addEventListener("click", async () => {
       if (!pedirClave("1", "EXPORTAR respaldo")) return;
+      const pass = prompt("Elegí una contraseña para este respaldo (mínimo 6 caracteres). Sin ella no se puede abrir, así que anotala.");
+      if (!pass || pass.length < 6) {
+        alert("La contraseña tiene que tener al menos 6 caracteres.");
+        return;
+      }
+      if (prompt("Repetí la contraseña:") !== pass) {
+        alert("Las contraseñas no coinciden.");
+        return;
+      }
       const payload = {
         schemaVersion: SCHEMA_VERSION,
         exportedAt: new Date().toISOString(),
         categories,
         tiles
       };
-      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `respaldo-santi-aac-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const encrypted = await encryptBackup(payload, pass);
+      const blob = new Blob([JSON.stringify(encrypted)], { type: "application/json" });
+      const fileName = `respaldo-santi-aac-${new Date().toISOString().slice(0, 10)}.json`;
+      const file = new File([blob], fileName, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        // En el celular abre el menú para guardarlo en Drive, Archivos o iCloud.
+        try {
+          await navigator.share({ files: [file], title: "Respaldo de Santi" });
+        } catch (_) {
+          return;
+        }
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      await saveMetaLocal({ lastBackupAt: Date.now() });
       setStatus("Respaldo exportado", "ok");
     });
 
@@ -1941,6 +2186,16 @@
         } catch (_) {
           alert("No se pudo leer el archivo de respaldo.");
           return;
+        }
+        if (parsed && parsed.format === BACKUP_FORMAT) {
+          const pass = prompt("Ingresá la contraseña de este respaldo:");
+          if (!pass) return;
+          try {
+            parsed = await decryptBackup(parsed, pass);
+          } catch (_) {
+            alert("Contraseña incorrecta o archivo dañado.");
+            return;
+          }
         }
         const importedTiles = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.tiles) ? parsed.tiles : null);
         if (!importedTiles) {
@@ -2035,6 +2290,20 @@
       setStatus("Base restaurada · la copia anterior quedó guardada", "ok");
     });
 
+    // ---------- Aviso de versión nueva ----------
+    // Lee este mismo index.html sin caché y compara la versión. No borra ni cambia datos.
+    async function checkForNewVersion() {
+      try {
+        const res = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        const m = text.match(/const APP_VERSION = "([^"]+)"/);
+        if (m && m[1] !== APP_VERSION) {
+          setStatus(`Hay una versión nueva de Santi (${m[1]}). Cerrá y volvé a abrir la app para actualizar.`, "warn");
+        }
+      } catch (_) {}
+    }
+
     // ---------- Arranque ----------
     (async function init() {
       try {
@@ -2047,6 +2316,10 @@
           idbGetMeta("deletedCategoryIds"),
           idbGetMeta("settings")
         ]);
+
+        const storedView = await idbGetMeta("viewMode");
+        if (storedView === "todos" || storedView === "categorias") viewMode = storedView;
+        currentCategory = viewMode === "categorias" ? null : "todas";
 
         if (Array.isArray(storedDelT)) deletedTileIds = storedDelT;
         if (Array.isArray(storedDelC)) deletedCategoryIds = storedDelC;
@@ -2080,7 +2353,17 @@
       renderCategories();
       renderPhrase();
       renderGrid();
-      initFirebaseSync();
+      ["cloudBtn", "syncNowBtn", "historyBtn"].forEach((id) => { $(id).style.display = "none"; });
+      $("inviteEmail").closest(".box-card").style.display = "none";
+      $("appVersion").textContent = "v" + APP_VERSION;
+      const lastBackup = localReady ? await idbGetMeta("lastBackupAt") : null;
+      if (!lastBackup || Date.now() - lastBackup > 7 * 24 * 60 * 60 * 1000) {
+        setStatus("Hace más de 7 días que no hacés una copia. Tocá ⚙️ Modo Familia → 🔒 Exportar (1).", "warn");
+      }
+      setTimeout(checkForNewVersion, 4000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkForNewVersion();
+      });
     })();
   </script>
 </body>
