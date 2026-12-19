@@ -261,6 +261,20 @@
       text-align: center;
     }
     .cat-tile:hover { background: var(--card-hover); }
+
+    .choice-panel {
+      display: none;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .choice-panel.open { display: flex; }
+    .choice-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+    .choice-row .cat-tile { min-height: 110px; }
+    .choice-row .cat-tile .icon { font-size: 40px; }
     .cat-tile .icon { font-size: 56px; line-height: 1; }
     .cat-tile .label { font-size: 17px; font-weight: 800; line-height: 1.2; }
     .cat-tile .count { font-size: 12px; color: var(--muted); font-weight: 700; }
@@ -532,6 +546,12 @@
       </div>
 
       <div class="box-card">
+        <strong style="font-size:14px;">🧩 Palabras mal entendidas</strong>
+        <div class="note-help">Cuando se toca "No era esta", se anota lo que se entendió y la tarjeta que se eligió. Vos decidís si lo agregás como palabra clave, desde Editar tarjeta.</div>
+        <div id="mishearList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div class="box-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <strong style="font-size:14px;">📁 Categorías</strong>
           <div class="btn-group" style="flex:1; min-width:260px; justify-content:flex-end;">
@@ -555,9 +575,12 @@
       <div class="phrase-actions">
         <button class="btn-speak" id="speakBtn" type="button">🔊 HABLAR EN VOZ CLARA</button>
         <button class="btn-undo" id="undoBtn" type="button">⬅️ Borrar último</button>
+        <button class="btn-secondary" id="notThisBtn" type="button">❌ No era esta</button>
         <button class="btn-clear" id="clearBtn" type="button">🗑️ Limpiar</button>
       </div>
     </section>
+
+    <section class="choice-panel" id="choicePanel"></section>
 
     <div class="toolbar-row">
       <nav class="categories" id="categoriesBar"></nav>
@@ -656,7 +679,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.3.1";
+    const APP_VERSION = "1.4.0";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -766,6 +789,8 @@
     let sampleChunks = [];
     let sampleTimer = null;
     let viewMode = "categorias"; // "categorias": pantalla de categorías | "todos": pantalla con buscador
+    let lastVoiceItem = null;   // última tarjeta armada por voz, para el botón "No era esta"
+    let misheard = [];          // registro de palabras entendidas que no eran la tarjeta correcta
     let historyColRef = null;
 
     let recognition = null;
@@ -1362,6 +1387,7 @@
           text: interpretedText
         });
         renderPhrase();
+        lastVoiceItem = { transcript: lastTranscript.trim(), candidates: [...lastCandidates], phraseLen: phrase.length };
       }
 
       await speakClear(interpretedText);
@@ -1853,6 +1879,45 @@
     });
     $("tileIcon").addEventListener("input", updateMediaPreview);
 
+    // Mientras se graba una muestra, el servicio de voz escucha y guarda lo que entendió como palabra clave.
+    let sampleRecognizer = null;
+
+    function addDraftAlias(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      const current = $("tileAliases").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const alreadyAlias = current.some((a) => normalizeText(a) === normalizeText(clean));
+      const isTileText = normalizeText($("tileText").value) === normalizeText(clean);
+      if (alreadyAlias || isTileText) return;
+      current.push(clean);
+      $("tileAliases").value = current.join(", ");
+      $("sampleRecStatus").textContent = `✅ Muestra guardada. Agregué "${clean}" como palabra clave (tocá Guardar tarjeta).`;
+    }
+
+    function startSampleRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return;
+      try {
+        sampleRecognizer = new SpeechRec();
+        sampleRecognizer.lang = "es-AR";
+        sampleRecognizer.interimResults = false;
+        sampleRecognizer.maxAlternatives = 1;
+        sampleRecognizer.onresult = (event) => {
+          const last = event.results[event.results.length - 1];
+          if (last && last[0]) addDraftAlias(last[0].transcript);
+        };
+        sampleRecognizer.onerror = () => {};
+        sampleRecognizer.start();
+      } catch (_) {
+        sampleRecognizer = null;
+      }
+    }
+
+    function stopSampleRecognition() {
+      try { if (sampleRecognizer) sampleRecognizer.stop(); } catch (_) {}
+      sampleRecognizer = null;
+    }
+
     $("recordSampleBtn").addEventListener("click", async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         alert("El micrófono requiere conexión HTTPS.");
@@ -1867,6 +1932,7 @@
         };
         sampleRecorder.onstop = () => {
           clearTimeout(sampleTimer);
+          stopSampleRecognition();
           stream.getTracks().forEach((t) => t.stop());
           const blob = new Blob(sampleChunks, { type: sampleRecorder.mimeType || "audio/webm" });
           const reader = new FileReader();
@@ -1880,6 +1946,7 @@
           $("stopSampleBtn").style.display = "none";
         };
         sampleRecorder.start();
+        startSampleRecognition();
         // Corte automático: cada muestra dura como máximo SAMPLE_MAX_SECONDS.
         clearTimeout(sampleTimer);
         sampleTimer = setTimeout(() => {
@@ -2068,6 +2135,7 @@
       familyMode = !familyMode;
       e.currentTarget.classList.toggle("active", familyMode);
       $("familySection").classList.toggle("open", familyMode);
+      if (familyMode) renderMisheard();
       $("appRoot").classList.toggle("editing", familyMode);
     });
 
@@ -2114,6 +2182,149 @@
     });
 
     $("speakBtn").addEventListener("click", speakFullPhrase);
+
+    // ---------- Botón "No era esta" ----------
+    // Quita la última tarjeta armada por voz y ofrece las parecidas. No cambia ningún alias.
+    function similarTiles(transcript, candidates, max = 4) {
+      const texts = [transcript, ...(candidates || [])].map(normalizeText).filter(Boolean);
+      const scored = tiles.map((tile) => {
+        const terms = [tile.text, ...(tile.aliases || [])].map(normalizeText).filter(Boolean);
+        let best = 0;
+        texts.forEach((t) => {
+          const tWords = t.split(" ");
+          terms.forEach((term) => {
+            const termWords = term.split(" ");
+            const shared = termWords.filter((w) => w.length > 2 && tWords.includes(w)).length;
+            const score = shared / Math.max(1, termWords.length);
+            if (score > best) best = score;
+          });
+        });
+        return { tile, best };
+      });
+      return scored.filter((s) => s.best > 0).sort((a, b) => b.best - a.best).slice(0, max).map((s) => s.tile);
+    }
+
+    async function logMisheard(heard, tile) {
+      const key = normalizeText(heard);
+      if (!key) return;
+      const found = misheard.find((m) => normalizeText(m.heard) === key && m.tileId === tile.id);
+      if (found) found.count += 1;
+      else misheard.push({ heard: heard.trim(), tileId: tile.id, tileText: tile.text, count: 1, at: Date.now() });
+      if (misheard.length > 200) misheard = misheard.slice(-200);
+      await saveMetaLocal({ misheard });
+      if (familyMode) renderMisheard();
+    }
+
+    function openChoicePanel(transcript, candidates) {
+      const panel = $("choicePanel");
+
+      function pick(tile) {
+        if (phrase.length < 8) {
+          phrase.push(tile);
+          renderPhrase();
+        }
+        speakClear(tile.text);
+        logMisheard(transcript, tile);
+        panel.classList.remove("open");
+      }
+
+      function showList(list, title) {
+        panel.innerHTML = "";
+        const head = document.createElement("div");
+        head.className = "note-help";
+        head.textContent = title;
+        const row = document.createElement("div");
+        row.className = "choice-row";
+        list.forEach((tile) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-tile";
+          const ic = document.createElement("span");
+          ic.className = "icon";
+          ic.textContent = tile.icon || "💬";
+          const lb = document.createElement("span");
+          lb.className = "label";
+          lb.textContent = tile.text;
+          btn.append(ic, lb);
+          btn.addEventListener("click", () => pick(tile));
+          row.appendChild(btn);
+        });
+        const catRow = document.createElement("div");
+        catRow.className = "categories";
+        categories.forEach((cat) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cat-btn";
+          b.textContent = `${cat.icon || "📁"} ${cat.name}`;
+          b.addEventListener("click", () => showList(tiles.filter((t) => t.category === cat.id), cat.name));
+          catRow.appendChild(b);
+        });
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "btn-secondary mini-btn";
+        close.textContent = "Cancelar";
+        close.addEventListener("click", () => panel.classList.remove("open"));
+        panel.append(head, row, catRow, close);
+        panel.classList.add("open");
+      }
+
+      const base = similarTiles(transcript, candidates, 4);
+      if (base.length) showList(base, "¿Cuál era? Tocá la tarjeta correcta:");
+      else showList([], "No encontré tarjetas parecidas. Elegí una categoría:");
+    }
+
+    $("notThisBtn").addEventListener("click", () => {
+      if (!lastVoiceItem || phrase.length !== lastVoiceItem.phraseLen) {
+        setStatus("Primero hablá con INTERPRETAR VOZ para poder corregirlo.", "warn");
+        return;
+      }
+      const transcript = lastVoiceItem.transcript;
+      const candidates = lastVoiceItem.candidates;
+      lastVoiceItem = null;
+      phrase.pop();
+      renderPhrase();
+      openChoicePanel(transcript, candidates);
+    });
+
+    // ---------- Lista de palabras mal entendidas (Modo Familia) ----------
+    function renderMisheard() {
+      const list = $("mishearList");
+      list.innerHTML = "";
+      if (misheard.length === 0) {
+        list.innerHTML = `<span class="note-help">Todavía no hay palabras registradas.</span>`;
+        return;
+      }
+      [...misheard].sort((a, b) => b.count - a.count).forEach((m) => {
+        const row = document.createElement("div");
+        row.className = "box-card";
+        const info = document.createElement("div");
+        info.style.fontSize = "13px";
+        info.textContent = `"${m.heard}" → ${m.tileText} (${m.count} ${m.count === 1 ? "vez" : "veces"})`;
+        const btns = document.createElement("div");
+        btns.className = "btn-group";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn-undo mini-btn";
+        edit.textContent = "✏️ Editar tarjeta";
+        edit.addEventListener("click", () => {
+          const tile = tiles.find((t) => t.id === m.tileId);
+          if (tile) openEditorModal(tile);
+          else alert("La tarjeta ya no existe.");
+        });
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn-clear mini-btn";
+        del.textContent = "Quitar de la lista";
+        del.addEventListener("click", async () => {
+          misheard = misheard.filter((x) => x !== m);
+          await saveMetaLocal({ misheard });
+          renderMisheard();
+        });
+        btns.append(edit, del);
+        row.append(info, btns);
+        list.appendChild(row);
+      });
+    }
 
     $("undoBtn").addEventListener("click", () => {
       phrase.pop();
@@ -2317,6 +2528,8 @@
           idbGetMeta("settings")
         ]);
 
+        const storedMis = await idbGetMeta("misheard");
+        if (Array.isArray(storedMis)) misheard = storedMis;
         const storedView = await idbGetMeta("viewMode");
         if (storedView === "todos" || storedView === "categorias") viewMode = storedView;
         currentCategory = viewMode === "categorias" ? null : "todas";
