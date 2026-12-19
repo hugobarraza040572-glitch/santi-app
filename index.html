@@ -245,6 +245,26 @@
       font-weight: 700;
     }
 
+    .cat-tile {
+      width: 100%;
+      background: var(--card);
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+      padding: 14px 10px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text);
+      text-align: center;
+    }
+    .cat-tile:hover { background: var(--card-hover); }
+    .cat-tile .icon { font-size: 56px; line-height: 1; }
+    .cat-tile .label { font-size: 17px; font-weight: 800; line-height: 1.2; }
+    .cat-tile .count { font-size: 12px; color: var(--muted); font-weight: 700; }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
@@ -420,13 +440,14 @@
       <div class="brand">
         <div class="logo">S</div>
         <div>
-          <h1>Santi</h1>
+          <h1>Santi <small id="appVersion" style="font-size:12px; color:var(--muted); font-weight:600;"></small></h1>
           <div class="status" id="statusText">Listo · Salida siempre en voz clara</div>
         </div>
       </div>
       <div class="controls">
         <button class="btn-voice" id="interpretBtn" type="button">🧠 INTERPRETAR VOZ</button>
         <button class="btn-secondary" id="cloudBtn" type="button">☁️ Entrar a la nube</button>
+        <button class="btn-secondary" id="viewModeBtn" type="button">🗂️ Vista: Categorías</button>
         <button class="btn-mode" id="familyBtn" type="button">⚙️ Modo Familia</button>
       </div>
     </header>
@@ -442,6 +463,7 @@
         <div class="btn-group">
           <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
           <button class="btn-secondary" id="addAdultPackBtn" type="button">📦 Sumar pictogramas adulto</button>
+          <button class="btn-secondary" id="historyBtn" type="button">📜 Historial</button>
           <button class="btn-secondary" id="syncNowBtn" type="button">☁️ Sincronizar ahora</button>
           <button class="btn-secondary" id="exportBtn" type="button">🔒 Exportar (1)</button>
           <button class="btn-secondary" id="importBtn" type="button">🔒 Importar (2)</button>
@@ -539,10 +561,19 @@
 
     <div class="toolbar-row">
       <nav class="categories" id="categoriesBar"></nav>
-      <input id="searchInput" class="search-box" type="search" placeholder="🔍 Buscar pictograma..." />
+      <button class="btn-secondary mini-btn" id="searchToggleBtn" type="button" title="Buscar pictograma">🔍</button>
+      <input id="searchInput" class="search-box" type="search" placeholder="Buscar pictograma..." style="display:none;" />
     </div>
 
     <main class="grid" id="grid"></main>
+  </div>
+
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal">
+      <h2><span>📜 Historial de cambios</span><button class="btn-secondary mini-btn" id="closeHistoryBtn" type="button">✕</button></h2>
+      <div class="note-help">Últimos 30 cambios de tarjetas, con fecha y correo de quien los hizo. "Deshacer" vuelve la tarjeta a como estaba.</div>
+      <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="editorModal">
@@ -628,7 +659,12 @@
       updateDoc,
       deleteDoc,
       onSnapshot,
-      arrayUnion
+      arrayUnion,
+      addDoc,
+      query,
+      orderBy,
+      limit,
+      getDocs
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -642,6 +678,8 @@
     };
 
     // ---------- Constantes ----------
+    // Versión visible de la app. Subí este número en cada cambio publicado.
+    const APP_VERSION = "1.2.0";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -656,6 +694,11 @@
     const FIRESTORE_MAX_DOC_BYTES = 950000;
     const CLOUD_DELETED_TILES_LIMIT = 1000;
     const CLOUD_DELETED_CATS_LIMIT = 300;
+    // Tamaños livianos: alcanzan para distinguir el pictograma y la voz, sin ocupar mucho espacio.
+    const PHOTO_MAX_SIDE = 180;        // píxeles del lado mayor
+    const PHOTO_JPEG_QUALITY = 0.6;    // 0 a 1
+    const SAMPLE_MAX_SECONDS = 20;     // duración máxima de cada muestra de voz
+    const SAMPLE_AUDIO_BITS = 16000;   // bits por segundo (voz clara, archivo chico)
 
     const DEFAULT_CATEGORIES = [
       { id: "hogar", icon: "🏠", name: "Hogar y rutina", builtIn: true },
@@ -735,7 +778,7 @@
     let settings = { ...DEFAULT_SETTINGS };
 
     let phrase = [];
-    let currentCategory = "todas";
+    let currentCategory = null; // null = pantalla de categorías
     let searchQuery = "";
     let familyMode = false;
 
@@ -744,6 +787,9 @@
     let draftVoiceSamples = [];
     let sampleRecorder = null;
     let sampleChunks = [];
+    let sampleTimer = null;
+    let viewMode = "categorias"; // "categorias": pantalla de categorías | "todos": pantalla con buscador
+    let historyColRef = null;
 
     let recognition = null;
     let lastTranscript = "";
@@ -882,6 +928,30 @@
       return true;
     }
 
+    // ---------- Historial de cambios (nube) ----------
+    // Cada cambio de una tarjeta queda con fecha, correo y la tarjeta antes y después.
+    // Si la tarjeta es demasiado pesada para guardar dos copias, el cambio queda registrado sin opción de deshacer.
+    async function logHistory(action, before, after) {
+      if (!historyColRef || !currentUser) return;
+      const ref = after || before || {};
+      const size = (before ? byteLength(before) : 0) + (after ? byteLength(after) : 0);
+      const undoable = size < 900000;
+      try {
+        await addDoc(historyColRef, {
+          at: Date.now(),
+          by: currentUser.email,
+          action,
+          tileId: ref.id || "",
+          text: ref.text || "",
+          undoable,
+          before: undoable && before ? clone(before) : null,
+          after: undoable && after ? clone(after) : null
+        });
+      } catch (err) {
+        console.warn("Historial:", err);
+      }
+    }
+
     // ---------- Nube (Firestore) ----------
     // Todas las operaciones de lectura de la nube pasan por una cola, así ningún cambio se descarta.
     function queueRemote(task) {
@@ -930,12 +1000,18 @@
         schemaVersion: SCHEMA_VERSION,
         updatedAt: Date.now()
       };
+      // Primera vez que se crea el grupo: la persona que lo crea queda como responsable.
+      if (!boardExists && currentUser) {
+        meta.owners = [currentUser.email];
+        meta.members = [];
+      }
       if (byteLength(meta) > FIRESTORE_MAX_DOC_BYTES) {
         setStatus("El historial de cambios es demasiado grande para la nube.", "warn");
         return false;
       }
       try {
         await setDoc(boardDocRef, meta, { merge: true });
+        boardExists = true;
         return true;
       } catch (err) {
         console.warn(err);
@@ -1035,6 +1111,7 @@
         auth = getAuth(app);
         boardDocRef = doc(firestore, "santi_aac", GROUP_ID);
         tilesColRef = collection(firestore, "santi_aac", GROUP_ID, "tiles");
+        historyColRef = collection(firestore, "santi_aac", GROUP_ID, "history");
 
         // La nube solo se conecta con una cuenta verificada. Sin sesión, la app funciona en este dispositivo.
         onAuthStateChanged(auth, (user) => {
@@ -1380,12 +1457,22 @@
       const bar = $("categoriesBar");
       bar.innerHTML = "";
 
+      const homeMode = viewMode === "categorias";
+      $("viewModeBtn").textContent = homeMode ? "🗂️ Vista: Categorías" : "🔤 Vista: Todos";
+      $("searchToggleBtn").style.display = homeMode ? "none" : "inline-flex";
+      if (homeMode) {
+        const input = $("searchInput");
+        input.style.display = "none";
+        input.value = "";
+        searchQuery = "";
+      }
+
       const allBtn = document.createElement("button");
       allBtn.type = "button";
-      allBtn.className = "cat-btn" + (currentCategory === "todas" ? " active" : "");
-      allBtn.textContent = `Todos (${tiles.length})`;
+      allBtn.className = "cat-btn" + ((homeMode ? currentCategory === null : currentCategory === "todas") ? " active" : "");
+      allBtn.textContent = homeMode ? "🏠 Inicio" : `Todos (${tiles.length})`;
       allBtn.addEventListener("click", () => {
-        currentCategory = "todas";
+        currentCategory = homeMode ? null : "todas";
         renderCategories();
         renderGrid();
       });
@@ -1494,6 +1581,30 @@
       renderCategories();
     });
 
+    $("searchToggleBtn").addEventListener("click", () => {
+      const input = $("searchInput");
+      const show = input.style.display === "none";
+      input.style.display = show ? "" : "none";
+      if (show) input.focus();
+      else {
+        input.value = "";
+        searchQuery = "";
+        renderGrid();
+      }
+    });
+
+    $("viewModeBtn").addEventListener("click", async () => {
+      viewMode = viewMode === "categorias" ? "todos" : "categorias";
+      currentCategory = viewMode === "categorias" ? null : "todas";
+      searchQuery = "";
+      await saveMetaLocal({ viewMode });
+      renderCategories();
+      renderGrid();
+    });
+
+    $("historyBtn").addEventListener("click", openHistory);
+    $("closeHistoryBtn").addEventListener("click", () => $("historyModal").classList.remove("open"));
+
     $("searchInput").addEventListener("input", (e) => {
       searchQuery = normalizeText(e.target.value);
       renderGrid();
@@ -1530,6 +1641,33 @@
     function renderGrid() {
       const grid = $("grid");
       grid.innerHTML = "";
+
+      // Pantalla de categorías: un ícono grande por categoría, sin buscador.
+      if (viewMode === "categorias" && currentCategory === null) {
+        categories.forEach((cat) => {
+          const count = tiles.filter((t) => t.category === cat.id).length;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-tile";
+          const ic = document.createElement("span");
+          ic.className = "icon";
+          ic.textContent = cat.icon || "📁";
+          const lb = document.createElement("span");
+          lb.className = "label";
+          lb.textContent = cat.name;
+          const ct = document.createElement("span");
+          ct.className = "count";
+          ct.textContent = `${count} pictogramas`;
+          btn.append(ic, lb, ct);
+          btn.addEventListener("click", () => {
+            currentCategory = cat.id;
+            renderCategories();
+            renderGrid();
+          });
+          grid.appendChild(btn);
+        });
+        return;
+      }
       const visible = tiles.filter((t) => {
         const matchesCat = currentCategory === "todas" || (t.category || "hogar") === currentCategory;
         if (!matchesCat) return false;
@@ -1577,6 +1715,7 @@
           await saveMetaLocal();
           await removeTileCloud(tile.id);
           await pushMeta();
+          await logHistory("borró tarjeta", tile, null);
           renderCategories();
           renderGrid();
         });
@@ -1699,7 +1838,7 @@
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          const maxSide = 260;
+          const maxSide = PHOTO_MAX_SIDE;
           let w = img.width;
           let h = img.height;
           if (w > h && w > maxSide) {
@@ -1713,7 +1852,7 @@
           canvas.width = w;
           canvas.height = h;
           canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-          draftPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.68);
+          draftPhotoDataUrl = canvas.toDataURL("image/jpeg", PHOTO_JPEG_QUALITY);
           updateMediaPreview();
         };
         img.src = e.target.result;
@@ -1745,11 +1884,12 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         sampleChunks = [];
-        sampleRecorder = new MediaRecorder(stream);
+        sampleRecorder = new MediaRecorder(stream, { audioBitsPerSecond: SAMPLE_AUDIO_BITS });
         sampleRecorder.ondataavailable = (e) => {
           if (e.data.size > 0) sampleChunks.push(e.data);
         };
         sampleRecorder.onstop = () => {
+          clearTimeout(sampleTimer);
           stream.getTracks().forEach((t) => t.stop());
           const blob = new Blob(sampleChunks, { type: sampleRecorder.mimeType || "audio/webm" });
           const reader = new FileReader();
@@ -1763,9 +1903,14 @@
           $("stopSampleBtn").style.display = "none";
         };
         sampleRecorder.start();
+        // Corte automático: cada muestra dura como máximo SAMPLE_MAX_SECONDS.
+        clearTimeout(sampleTimer);
+        sampleTimer = setTimeout(() => {
+          if (sampleRecorder && sampleRecorder.state === "recording") sampleRecorder.stop();
+        }, SAMPLE_MAX_SECONDS * 1000);
         $("recordSampleBtn").style.display = "none";
         $("stopSampleBtn").style.display = "inline-flex";
-        $("sampleRecStatus").textContent = "🔴 Grabando muestra... tocá Detener";
+        $("sampleRecStatus").textContent = `🔴 Grabando muestra (máx. ${SAMPLE_MAX_SECONDS} s)... tocá Detener`;
       } catch (err) {
         alert("No se pudo usar el micrófono: " + err.message);
       }
@@ -1795,6 +1940,7 @@
         updatedAt: Date.now()
       };
 
+      const prevTile = tiles.find((t) => t.id === id) || null;
       deletedTileIds = deletedTileIds.filter((x) => x !== id);
       const idx = tiles.findIndex((t) => t.id === id);
       if (idx >= 0) tiles[idx] = tile;
@@ -1804,6 +1950,7 @@
       await saveMetaLocal();
       const uploaded = await pushTile(tile);
       await pushMeta();
+      await logHistory(prevTile ? "editó tarjeta" : "creó tarjeta", prevTile, tile);
       renderCategories();
       renderGrid();
       closeEditorModal();
@@ -1813,6 +1960,81 @@
     $("openNewModalBtn").addEventListener("click", () => openEditorModal(null));
     $("closeModalBtn").addEventListener("click", closeEditorModal);
     $("cancelModalBtn").addEventListener("click", closeEditorModal);
+
+    // ---------- Historial: ver y deshacer ----------
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function openHistory() {
+      if (!historyColRef || !currentUser) {
+        alert("Para ver el historial tenés que entrar a la nube con tu cuenta.");
+        return;
+      }
+      $("historyModal").classList.add("open");
+      const list = $("historyList");
+      list.innerHTML = `<span class="note-help">Cargando historial...</span>`;
+      try {
+        const snap = await getDocs(query(historyColRef, orderBy("at", "desc"), limit(30)));
+        list.innerHTML = "";
+        if (snap.empty) {
+          list.innerHTML = `<span class="note-help">Todavía no hay cambios registrados.</span>`;
+          return;
+        }
+        snap.docs.forEach((d) => {
+          const h = { id: d.id, ...d.data() };
+          const row = document.createElement("div");
+          row.className = "box-card";
+          const info = document.createElement("div");
+          info.style.fontSize = "13px";
+          info.innerHTML = `<b>${escapeHtml(h.action)}</b> · "${escapeHtml(h.text)}"<br><span class="note-help">${new Date(h.at).toLocaleString("es-AR")} · ${escapeHtml(h.by)}</span>`;
+          row.appendChild(info);
+          const undo = document.createElement("button");
+          undo.type = "button";
+          undo.className = "btn-undo mini-btn";
+          undo.textContent = h.undoable ? "↩️ Deshacer este cambio" : "Sin opción de deshacer (tarjeta muy pesada)";
+          undo.disabled = !h.undoable;
+          undo.addEventListener("click", async () => {
+            if (!confirm(`¿Deshacer: ${h.action} de "${h.text}"?`)) return;
+            await undoHistoryEntry(h);
+            openHistory();
+          });
+          row.appendChild(undo);
+          list.appendChild(row);
+        });
+      } catch (err) {
+        console.warn(err);
+        list.innerHTML = `<span class="note-help" style="color:#fcd34d;">No se pudo leer el historial. Revisá las reglas de Firestore.</span>`;
+      }
+    }
+
+    // Deshace un cambio: la tarjeta vuelve a como estaba antes (o se quita si se había creado).
+    async function undoHistoryEntry(h) {
+      const id = h.tileId;
+      if (!id || !h.undoable) return;
+      await createBackup(`antes de deshacer: ${h.action} "${h.text}"`);
+      if (h.before) {
+        const restored = { ...clone(h.before), updatedAt: Date.now() };
+        deletedTileIds = deletedTileIds.filter((x) => x !== id);
+        const idx = tiles.findIndex((t) => t.id === id);
+        if (idx >= 0) tiles[idx] = restored;
+        else tiles.push(restored);
+        await saveTilesLocal();
+        await saveMetaLocal();
+        await pushTile(restored);
+      } else {
+        tiles = tiles.filter((t) => t.id !== id);
+        if (!deletedTileIds.includes(id)) deletedTileIds.push(id);
+        await saveTilesLocal([id]);
+        await saveMetaLocal();
+        await removeTileCloud(id);
+      }
+      await pushMeta();
+      await logHistory(`deshizo: ${h.action}`, h.after, h.before);
+      renderCategories();
+      renderGrid();
+      setStatus("Cambio deshecho", "ok");
+    }
 
     // ---------- Modo Familia ----------
     // Las claves son un control de la interfaz, no seguridad real.
@@ -2020,6 +2242,20 @@
       setStatus("Base restaurada · la copia anterior quedó guardada", "ok");
     });
 
+    // ---------- Aviso de versión nueva ----------
+    // Lee este mismo index.html sin caché y compara la versión. No borra ni cambia datos.
+    async function checkForNewVersion() {
+      try {
+        const res = await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        const m = text.match(/const APP_VERSION = "([^"]+)"/);
+        if (m && m[1] !== APP_VERSION) {
+          setStatus(`Hay una versión nueva de Santi (${m[1]}). Cerrá y volvé a abrir la app para actualizar.`, "warn");
+        }
+      } catch (_) {}
+    }
+
     // ---------- Arranque ----------
     (async function init() {
       try {
@@ -2032,6 +2268,10 @@
           idbGetMeta("deletedCategoryIds"),
           idbGetMeta("settings")
         ]);
+
+        const storedView = await idbGetMeta("viewMode");
+        if (storedView === "todos" || storedView === "categorias") viewMode = storedView;
+        currentCategory = viewMode === "categorias" ? null : "todas";
 
         if (Array.isArray(storedDelT)) deletedTileIds = storedDelT;
         if (Array.isArray(storedDelC)) deletedCategoryIds = storedDelC;
@@ -2066,6 +2306,11 @@
       renderPhrase();
       renderGrid();
       initFirebaseSync();
+      $("appVersion").textContent = "v" + APP_VERSION;
+      setTimeout(checkForNewVersion, 4000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkForNewVersion();
+      });
     })();
   </script>
 </body>
