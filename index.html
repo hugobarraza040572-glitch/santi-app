@@ -276,6 +276,9 @@
     .choice-row .cat-tile { min-height: 110px; }
     .choice-row .cat-tile .icon { font-size: 40px; }
 
+    /* La biblioteca se abre por encima del formulario de pictograma */
+    #libraryModal { z-index: 60; }
+
     .lib-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
@@ -621,15 +624,6 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="libraryModal">
-    <div class="modal">
-      <h2><span>🔎 Biblioteca de íconos</span><button class="btn-secondary mini-btn" id="closeLibraryBtn" type="button">✕</button></h2>
-      <input id="libSearch" type="search" placeholder="Buscar: casa, comer, médico, ayuda..." />
-      <div id="libTabs" class="categories"></div>
-      <div id="libGrid" class="lib-grid"></div>
-    </div>
-  </div>
-
   <div class="modal-backdrop" id="editorModal">
     <div class="modal">
       <h2>
@@ -711,7 +705,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.6.1";
+    const APP_VERSION = "1.6.3";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -2697,5 +2691,14 @@
       });
     })();
   </script>
+  <div class="modal-backdrop" id="libraryModal">
+    <div class="modal">
+      <h2><span>🔎 Biblioteca de íconos</span><button class="btn-secondary mini-btn" id="closeLibraryBtn" type="button">✕</button></h2>
+      <input id="libSearch" type="search" placeholder="Buscar: casa, comer, médico, ayuda..." />
+      <div id="libTabs" class="categories"></div>
+      <div id="libGrid" class="lib-grid"></div>
+    </div>
+  </div>
+
 </body>
 </html>
