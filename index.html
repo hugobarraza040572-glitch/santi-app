@@ -276,6 +276,8 @@
     .choice-row .cat-tile { min-height: 110px; }
     .choice-row .cat-tile .icon { font-size: 40px; }
 
+    .tile.template { opacity: 0.6; border-style: dashed; }
+
     /* La biblioteca se abre por encima del formulario de pictograma */
     #libraryModal { z-index: 60; }
 
@@ -498,6 +500,7 @@
           <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
           <button class="btn-secondary" id="openLibraryTopBtn" type="button">🔎 Crear desde biblioteca</button>
           <button class="btn-secondary" id="addAdultPackBtn" type="button">📦 Sumar pictogramas adulto</button>
+          <button class="btn-secondary" id="loadLibraryTemplatesBtn" type="button">📚 Cargar biblioteca como plantillas</button>
           <button class="btn-secondary" id="historyBtn" type="button">📜 Historial</button>
           <button class="btn-secondary" id="syncNowBtn" type="button">☁️ Sincronizar ahora</button>
           <button class="btn-secondary" id="exportBtn" type="button">🔒 Exportar (1)</button>
@@ -705,7 +708,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.6.3";
+    const APP_VERSION = "1.7.1";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -1319,7 +1322,7 @@
       let bestTile = null;
       let bestScore = 0;
 
-      for (const tile of tiles) {
+      for (const tile of tiles.filter((t) => t.text)) {
         const terms = [tile.text, ...(tile.aliases || [])].map(normalizeText).filter(Boolean);
         for (const t of texts) {
           const tWords = t.split(" ").filter(Boolean);
@@ -1499,7 +1502,7 @@
       const allBtn = document.createElement("button");
       allBtn.type = "button";
       allBtn.className = "cat-btn" + ((homeMode ? currentCategory === null : currentCategory === "todas") ? " active" : "");
-      allBtn.textContent = homeMode ? "🏠 Inicio" : `Todos (${tiles.length})`;
+      allBtn.textContent = homeMode ? "🏠 Inicio" : `Todos (${tiles.filter((t) => t.text).length})`;
       allBtn.addEventListener("click", () => {
         currentCategory = homeMode ? null : "todas";
         renderCategories();
@@ -1508,7 +1511,7 @@
       bar.appendChild(allBtn);
 
       categories.forEach((cat) => {
-        const count = tiles.filter((t) => t.category === cat.id).length;
+        const count = tiles.filter((t) => t.text && t.category === cat.id).length;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "cat-btn" + (currentCategory === cat.id ? " active" : "");
@@ -1674,7 +1677,7 @@
       // Pantalla de categorías: un ícono grande por categoría, sin buscador.
       if (viewMode === "categorias" && currentCategory === null) {
         categories.forEach((cat) => {
-          const count = tiles.filter((t) => t.category === cat.id).length;
+          const count = tiles.filter((t) => t.text && t.category === cat.id).length;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "cat-tile";
@@ -1698,6 +1701,7 @@
         return;
       }
       const visible = tiles.filter((t) => {
+        if (!t.text && !familyMode) return false; // plantillas: solo en Modo Familia
         const matchesCat = currentCategory === "todas" || (t.category || "hogar") === currentCategory;
         if (!matchesCat) return false;
         if (!searchQuery) return true;
@@ -1773,8 +1777,16 @@
 
         const labelSpan = document.createElement("span");
         labelSpan.className = "label";
-        labelSpan.textContent = tile.text;
+        labelSpan.textContent = tile.text || ("✏️ " + (tile.hint || "completar"));
         btn.appendChild(labelSpan);
+
+        if (!tile.text) {
+          btn.classList.add("template");
+          btn.addEventListener("click", () => openEditorModal(tile));
+          wrap.appendChild(btn);
+          grid.appendChild(wrap);
+          return;
+        }
 
         btn.addEventListener("click", () => {
           if (phrase.length < 8) {
@@ -2093,6 +2105,69 @@
       if (!grid.children.length) grid.innerHTML = `<span class="note-help">No hay íconos con esa palabra.</span>`;
     }
 
+    // Cada tema de la biblioteca cae en una categoría de la app (se crea si no existe).
+    const LIB_CATEGORY = {
+      "Casa y rutina": { id: "hogar" },
+      "Salud": { id: "salud" },
+      "Comida y bebida": { id: "comida" },
+      "Transporte y calle": { id: "calle" },
+      "Trabajo, dinero y trámites": { id: "trabajo" },
+      "Familia y personas": { id: "familia" },
+      "Sentimientos y respuestas": { id: "estados" },
+      "Naturaleza y clima": { id: "naturaleza", icon: "🌳", name: "Naturaleza y clima" },
+      "Actividades y ocio": { id: "ocio", icon: "🎵", name: "Actividades y ocio" },
+      "Símbolos": { id: "simbolos", icon: "🔣", name: "Símbolos y señales" }
+    };
+
+    // Crea una plantilla (ícono + palabras de referencia, sin frase) por cada ícono de la biblioteca.
+    // No toca tarjetas existentes: si ya hay una con el mismo ícono en esa categoría, la saltea.
+    async function addLibraryTemplates() {
+      await createBackup("antes de cargar plantillas de la biblioteca");
+      const newIds = [];
+      ICON_LIBRARY.forEach((group) => {
+        const map = LIB_CATEGORY[group.tema];
+        if (!map) return;
+        if (!categories.some((c) => c.id === map.id)) {
+          categories.push({ id: map.id, icon: map.icon || "📁", name: map.name || group.tema });
+        }
+        group.items.forEach((entry) => {
+          const parts = entry.split(" ");
+          const icon = parts[0];
+          const words = parts.slice(1);
+          if (words.length === 0) return;
+          const id = "lib_" + map.id + "_" + normalizeText(words[0]).replace(/ /g, "_");
+          const yaExiste = tiles.some((t) => t.id === id || (t.icon === icon && t.category === map.id));
+          if (yaExiste) return;
+          tiles.push({
+            id,
+            text: "",
+            hint: words[0],
+            aliases: words.slice(1),
+            icon,
+            category: map.id,
+            color: "#38bdf8",
+            photo: null,
+            voiceSamples: [],
+            updatedAt: Date.now()
+          });
+          newIds.push(id);
+        });
+      });
+      if (newIds.length === 0) {
+        setStatus("La biblioteca ya está cargada como plantillas", "ok");
+        return;
+      }
+      deletedTileIds = deletedTileIds.filter((x) => !newIds.includes(x));
+      await saveTilesLocal();
+      await saveMetaLocal();
+      for (const id of newIds) await pushTile(tiles.find((t) => t.id === id));
+      await pushMeta();
+      renderCategories();
+      renderGrid();
+      setStatus(`Se crearon ${newIds.length} plantillas. Completalas en Modo Familia (tocá la tarjeta punteada).`, "ok");
+    }
+    $("loadLibraryTemplatesBtn").addEventListener("click", addLibraryTemplates);
+
     function openLibraryModal() {
       $("libSearch").value = "";
       libTema = null;
@@ -2299,7 +2374,7 @@
     // Quita la última tarjeta armada por voz y ofrece las parecidas. No cambia ningún alias.
     function similarTiles(transcript, candidates, max = 4) {
       const texts = [transcript, ...(candidates || [])].map(normalizeText).filter(Boolean);
-      const scored = tiles.map((tile) => {
+      const scored = tiles.filter((t) => t.text).map((tile) => {
         const terms = [tile.text, ...(tile.aliases || [])].map(normalizeText).filter(Boolean);
         let best = 0;
         texts.forEach((t) => {
@@ -2368,7 +2443,7 @@
           b.type = "button";
           b.className = "cat-btn";
           b.textContent = `${cat.icon || "📁"} ${cat.name}`;
-          b.addEventListener("click", () => showList(tiles.filter((t) => t.category === cat.id), cat.name));
+          b.addEventListener("click", () => showList(tiles.filter((t) => t.text && t.category === cat.id), cat.name));
           catRow.appendChild(b);
         });
         const close = document.createElement("button");
