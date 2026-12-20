@@ -708,7 +708,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.7.2";
+    const APP_VERSION = "1.7.4";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -2534,16 +2534,18 @@
 
     // Exporta tarjetas y categorías. La clave de IA nunca se incluye.
     $("exportBtn").addEventListener("click", async () => {
-      if (!pedirClave("1", "EXPORTAR respaldo")) return;
+      // Una sola contraseña: es la que protege el archivo. Sin ella no se puede abrir, así que conviene anotarla.
       const pass = prompt("Elegí una contraseña para este respaldo (mínimo 6 caracteres). Sin ella no se puede abrir, así que anotala.");
-      if (!pass || pass.length < 6) {
+      if (pass === null) return;
+      if (pass.length < 6) {
         alert("La contraseña tiene que tener al menos 6 caracteres.");
         return;
       }
-      if (prompt("Repetí la contraseña:") !== pass) {
-        alert("Las contraseñas no coinciden.");
+      if (prompt("Repetí la contraseña para confirmar:") !== pass) {
+        alert("Las contraseñas no coinciden. Probá de nuevo.");
         return;
       }
+      setStatus("Preparando el respaldo cifrado...");
       const payload = {
         schemaVersion: SCHEMA_VERSION,
         exportedAt: new Date().toISOString(),
@@ -2554,11 +2556,14 @@
       const blob = new Blob([JSON.stringify(encrypted)], { type: "application/json" });
       const fileName = `respaldo-santi-aac-${new Date().toISOString().slice(0, 10)}.json`;
       const file = new File([blob], fileName, { type: "application/json" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      const esCelular = /Android|iPhone|iPad/i.test(navigator.userAgent);
+      if (esCelular && navigator.canShare && navigator.canShare({ files: [file] })) {
         // En el celular abre el menú para guardarlo en Drive, Archivos o iCloud.
         try {
           await navigator.share({ files: [file], title: "Respaldo de Santi" });
-        } catch (_) {
+        } catch (err) {
+          if (err && err.name === "AbortError") setStatus("Exportación cancelada", "warn");
+          else setStatus("No se pudo compartir el respaldo: " + (err && err.message ? err.message : err), "warn");
           return;
         }
       } else {
@@ -2568,6 +2573,10 @@
         a.download = fileName;
         a.click();
         URL.revokeObjectURL(url);
+        // En computadora no aparece menú de compartir: el archivo queda en Descargas.
+        setStatus(`Respaldo guardado en Descargas: ${fileName}. Desde ahí lo subís a Drive.`, "ok");
+        await saveMetaLocal({ lastBackupAt: Date.now() });
+        return;
       }
       await saveMetaLocal({ lastBackupAt: Date.now() });
       setStatus("Respaldo exportado", "ok");
