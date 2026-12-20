@@ -504,6 +504,7 @@
           <button class="btn-secondary" id="historyBtn" type="button">📜 Historial</button>
           <button class="btn-secondary" id="syncNowBtn" type="button">☁️ Sincronizar ahora</button>
           <button class="btn-secondary" id="exportBtn" type="button">🔒 Exportar (1)</button>
+          <button class="btn-speak" id="shareBackupBtn" type="button" style="display:none;">📤 Compartir respaldo</button>
           <button class="btn-secondary" id="importBtn" type="button">🔒 Importar (2)</button>
           <input type="file" id="importFileInput" accept="application/json" style="display:none;" />
           <button class="btn-secondary" id="restoreBackupBtn" type="button">🔒 Restaurar última copia (3)</button>
@@ -708,7 +709,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.7.4";
+    const APP_VERSION = "1.7.5";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -2533,6 +2534,21 @@
     });
 
     // Exporta tarjetas y categorías. La clave de IA nunca se incluye.
+    // El respaldo cifrado queda listo y se comparte con un toque nuevo (el navegador exige un toque para compartir).
+    let pendingBackupFile = null;
+    $("shareBackupBtn").addEventListener("click", async () => {
+      if (!pendingBackupFile) return;
+      try {
+        await navigator.share({ files: [pendingBackupFile], title: "Respaldo de Santi" });
+        pendingBackupFile = null;
+        $("shareBackupBtn").style.display = "none";
+        setStatus("Respaldo compartido", "ok");
+      } catch (err) {
+        if (err && err.name === "AbortError") setStatus("Compartir cancelado. Podés tocar 📤 Compartir respaldo de nuevo.", "warn");
+        else setStatus("No se pudo compartir: " + (err && err.message ? err.message : err), "warn");
+      }
+    });
+
     $("exportBtn").addEventListener("click", async () => {
       // Una sola contraseña: es la que protege el archivo. Sin ella no se puede abrir, así que conviene anotarla.
       const pass = prompt("Elegí una contraseña para este respaldo (mínimo 6 caracteres). Sin ella no se puede abrir, así que anotala.");
@@ -2558,14 +2574,12 @@
       const file = new File([blob], fileName, { type: "application/json" });
       const esCelular = /Android|iPhone|iPad/i.test(navigator.userAgent);
       if (esCelular && navigator.canShare && navigator.canShare({ files: [file] })) {
-        // En el celular abre el menú para guardarlo en Drive, Archivos o iCloud.
-        try {
-          await navigator.share({ files: [file], title: "Respaldo de Santi" });
-        } catch (err) {
-          if (err && err.name === "AbortError") setStatus("Exportación cancelada", "warn");
-          else setStatus("No se pudo compartir el respaldo: " + (err && err.message ? err.message : err), "warn");
-          return;
-        }
+        // En el celular: el botón 📤 abre el menú para guardarlo en Drive, Archivos o iCloud.
+        pendingBackupFile = file;
+        $("shareBackupBtn").style.display = "";
+        await saveMetaLocal({ lastBackupAt: Date.now() });
+        setStatus("Respaldo listo. Tocá 📤 Compartir respaldo para guardarlo en Drive o Archivos.", "ok");
+        return;
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
