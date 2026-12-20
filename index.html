@@ -275,6 +275,23 @@
     .choice-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
     .choice-row .cat-tile { min-height: 110px; }
     .choice-row .cat-tile .icon { font-size: 40px; }
+
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 8px;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .lib-grid button {
+      font-size: 28px;
+      min-height: 64px;
+      padding: 6px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: var(--text);
+    }
     .cat-tile .icon { font-size: 56px; line-height: 1; }
     .cat-tile .label { font-size: 17px; font-weight: 800; line-height: 1.2; }
     .cat-tile .count { font-size: 12px; color: var(--muted); font-weight: 700; }
@@ -455,7 +472,7 @@
         <div class="logo">S</div>
         <div>
           <h1>Santi <small id="appVersion" style="font-size:12px; color:var(--muted); font-weight:600;"></small></h1>
-          <div class="status" id="statusText">Listo · Salida siempre en voz clara</div>
+          <div class="status" id="statusText">Listo · Salida siempre en voz fluida</div>
         </div>
       </div>
       <div class="controls">
@@ -476,6 +493,7 @@
         </div>
         <div class="btn-group">
           <button class="btn-speak" id="openNewModalBtn" type="button">➕ Nuevo pictograma</button>
+          <button class="btn-secondary" id="openLibraryTopBtn" type="button">🔎 Crear desde biblioteca</button>
           <button class="btn-secondary" id="addAdultPackBtn" type="button">📦 Sumar pictogramas adulto</button>
           <button class="btn-secondary" id="historyBtn" type="button">📜 Historial</button>
           <button class="btn-secondary" id="syncNowBtn" type="button">☁️ Sincronizar ahora</button>
@@ -499,15 +517,16 @@
         </div>
       </div>
 
-      <div class="box-card">
-        <strong style="font-size:14px;">🔊 Voz clara de salida e IA asociada</strong>
+      <button class="btn-secondary" id="voiceToggleBtn" type="button">🔊 Configuración Voz fluida</button>
+      <div class="box-card" id="voicePanel" style="display:none;">
+        <strong style="font-size:14px;">🔊 Voz fluida de salida</strong>
         <div class="row-2">
           <div class="field">
-            <label for="voiceSelect">Voz clara (español)</label>
+            <label for="voiceSelect">Voz fluida (español)</label>
             <select id="voiceSelect"></select>
           </div>
           <div class="field">
-            <label for="voiceRate">Velocidad de voz clara</label>
+            <label for="voiceRate">Velocidad de voz fluida</label>
             <select id="voiceRate">
               <option value="0.85">Lenta y clara (0.85x)</option>
               <option value="1" selected>Normal clara (1.0x)</option>
@@ -516,11 +535,14 @@
           </div>
         </div>
         <div class="btn-group">
-          <button class="btn-speak mini-btn" id="testClearVoiceBtn" type="button">▶️ Probar voz clara</button>
+          <button class="btn-speak mini-btn" id="testClearVoiceBtn" type="button">▶️ Probar en voz fluida</button>
+          <button class="btn-secondary mini-btn" id="saveVoiceBtn" type="button">💾 Guardar voz</button>
         </div>
+      </div>
 
-        <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:4px 0;" />
-
+      <button class="btn-secondary" id="aiToggleBtn" type="button">🤖 Configuración IA</button>
+      <div class="box-card" id="aiPanel" style="display:none;">
+        <strong style="font-size:14px;">🤖 IA asociada</strong>
         <div class="note-help">
           <strong>IA asociada (opcional):</strong> si conectás un servicio de IA, ayuda a interpretar mejor lo que dice Santi. La clave se guarda solo en este dispositivo y nunca se incluye en los respaldos.
         </div>
@@ -540,7 +562,7 @@
             <input id="aiApiKey" type="password" placeholder="sk-..." />
           </div>
           <div class="field" style="justify-content:flex-end;">
-            <button class="btn-secondary" id="saveAiConfigBtn" type="button">💾 Guardar ajuste de voz / IA</button>
+            <button class="btn-secondary" id="saveAiConfigBtn" type="button">💾 Guardar IA</button>
           </div>
         </div>
       </div>
@@ -566,14 +588,14 @@
 
     <section class="phrase-box">
       <div class="phrase-top">
-        <span>MI FRASE (SIEMPRE SE LEE EN VOZ CLARA)</span>
+        <span>MI FRASE (SIEMPRE SE LEE EN VOZ FLUIDA)</span>
         <span id="wordCount">0/8</span>
       </div>
       <div class="phrase-strip" id="phraseStrip">
-        <span style="color: var(--muted);">Tocá pictogramas o usá INTERPRETAR VOZ para que Santi arme su frase en voz clara</span>
+        <span style="color: var(--muted);">Tocá pictogramas o usá INTERPRETAR VOZ para que Santi arme su frase en voz fluida</span>
       </div>
       <div class="phrase-actions">
-        <button class="btn-speak" id="speakBtn" type="button">🔊 HABLAR EN VOZ CLARA</button>
+        <button class="btn-speak" id="speakBtn" type="button">🔊 HABLAR EN VOZ FLUIDA</button>
         <button class="btn-undo" id="undoBtn" type="button">⬅️ Borrar último</button>
         <button class="btn-secondary" id="notThisBtn" type="button">❌ No era esta</button>
         <button class="btn-clear" id="clearBtn" type="button">🗑️ Limpiar</button>
@@ -596,6 +618,15 @@
       <h2><span>📜 Historial de cambios</span><button class="btn-secondary mini-btn" id="closeHistoryBtn" type="button">✕</button></h2>
       <div class="note-help">Últimos 30 cambios de tarjetas, con fecha y correo de quien los hizo. "Deshacer" vuelve la tarjeta a como estaba.</div>
       <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="libraryModal">
+    <div class="modal">
+      <h2><span>🔎 Biblioteca de íconos</span><button class="btn-secondary mini-btn" id="closeLibraryBtn" type="button">✕</button></h2>
+      <input id="libSearch" type="search" placeholder="Buscar: casa, comer, médico, ayuda..." />
+      <div id="libTabs" class="categories"></div>
+      <div id="libGrid" class="lib-grid"></div>
     </div>
   </div>
 
@@ -640,6 +671,7 @@
             <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
             <input type="file" id="galleryInput" accept="image/*" style="display:none;" />
             <input id="tileIcon" type="text" placeholder="O escribí un emoji / símbolo (ej: 💊, 🚌, 🏠)" />
+            <button class="btn-secondary mini-btn" id="openLibraryBtn" type="button">🔎 Biblioteca de íconos</button>
           </div>
         </div>
       </div>
@@ -647,7 +679,7 @@
       <div class="media-box">
         <label style="font-size: 13px; font-weight: 700; color: #cbd5e1;">🎙️ Grabaciones de referencia de Santi en esta tarjeta</label>
         <div class="note-help">
-          Podés grabar y escuchar muestras de cómo suena Santi para esta tarjeta. Al interpretar, la app busca palabras o frases completas y lee siempre la <strong>frase clara</strong> en voz clara.
+          Podés grabar y escuchar muestras de cómo suena Santi para esta tarjeta. Al interpretar, la app busca palabras o frases completas y lee siempre la <strong>frase clara</strong> en voz fluida.
         </div>
         <div class="btn-group">
           <button class="btn-voice mini-btn" id="recordSampleBtn" type="button">🎙️ Grabar muestra</button>
@@ -679,7 +711,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.4.0";
+    const APP_VERSION = "1.6.1";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -698,7 +730,7 @@
     const PHOTO_MAX_SIDE = 180;        // píxeles del lado mayor
     const PHOTO_JPEG_QUALITY = 0.6;    // 0 a 1
     const SAMPLE_MAX_SECONDS = 20;     // duración máxima de cada muestra de voz
-    const SAMPLE_AUDIO_BITS = 16000;   // bits por segundo (voz clara, archivo chico)
+    const SAMPLE_AUDIO_BITS = 16000;   // bits por segundo (voz fluida, archivo chico)
 
     const DEFAULT_CATEGORIES = [
       { id: "hogar", icon: "🏠", name: "Hogar y rutina", builtIn: true },
@@ -1225,7 +1257,7 @@
     $("inviteMemberBtn").addEventListener("click", () => inviteEmail("members"));
     $("inviteOwnerBtn").addEventListener("click", () => inviteEmail("owners"));
 
-    // ---------- Voz clara (salida) ----------
+    // ---------- Voz fluida (salida) ----------
     function populateVoices() {
       if (!("speechSynthesis" in window)) return;
       const voices = window.speechSynthesis.getVoices() || [];
@@ -1264,7 +1296,7 @@
         utter.pitch = 1;
         utter.onend = () => resolve();
         utter.onerror = () => resolve();
-        setStatus("Voz clara: " + clean);
+        setStatus("Voz fluida: " + clean);
         window.speechSynthesis.speak(utter);
       });
     }
@@ -1275,7 +1307,7 @@
         return;
       }
       await speakClear(phrase.map((p) => p.text).join(". "));
-      setStatus("Listo · Salida siempre en voz clara");
+      setStatus("Listo · Salida siempre en voz fluida");
     }
 
     // ---------- Interpretación de voz ----------
@@ -1375,7 +1407,7 @@
       }
 
       if (!interpretedText) {
-        setStatus("No se detectó voz clara; probá de nuevo o tocá los pictogramas.");
+        setStatus("No se detectó voz fluida; probá de nuevo o tocá los pictogramas.");
         return;
       }
 
@@ -1391,7 +1423,7 @@
       }
 
       await speakClear(interpretedText);
-      setStatus("Interpretado en voz clara: " + interpretedText);
+      setStatus("Interpretado en voz fluida: " + interpretedText);
     }
 
     function resetInterpretButton() {
@@ -1617,7 +1649,7 @@
       const strip = $("phraseStrip");
       $("wordCount").textContent = `${phrase.length}/8`;
       if (phrase.length === 0) {
-        strip.innerHTML = `<span style="color: var(--muted);">Tocá pictogramas o usá INTERPRETAR VOZ para que Santi arme su frase en voz clara</span>`;
+        strip.innerHTML = `<span style="color: var(--muted);">Tocá pictogramas o usá INTERPRETAR VOZ para que Santi arme su frase en voz fluida</span>`;
         return;
       }
       strip.innerHTML = "";
@@ -2001,6 +2033,90 @@
       setStatus(uploaded ? "Tarjeta guardada y sincronizada" : "Tarjeta guardada en este dispositivo", uploaded ? "ok" : "warn");
     });
 
+    // ---------- Biblioteca de íconos (incluida en la app, sin conexión) ----------
+    const ICON_LIBRARY = [
+      { tema: "Casa y rutina", items: ["🏠 casa hogar", "🛏️ cama dormir descansar", "🚿 ducha baño agua", "🚽 baño wc", "🧹 limpiar escoba", "🧺 ropa lavar", "👕 ropa remera", "🧦 medias", "👟 zapatos", "🪥 cepillo dientes", "🧴 crema shampoo", "🔑 llave", "💡 luz lámpara", "📺 televisión tele", "📱 celular teléfono", "🪟 ventana", "🚪 puerta", "🍳 cocinar", "🧊 frío heladera", "🔥 calor fuego"] },
+      { tema: "Salud", items: ["💊 medicina pastilla remedio", "🩺 médico doctor", "🏥 hospital clínica", "🤒 enfermo fiebre", "🤕 dolor cabeza", "🫀 corazón", "🦷 diente muela", "👓 anteojos lentes", "💉 inyección vacuna", "🩹 curita herida", "🌡️ temperatura", "😮‍💨 respirar aire", "🧘 relajar pausa"] },
+      { tema: "Comida y bebida", items: ["💧 agua", "☕ café", "🧉 mate", "🥛 leche", "🍞 pan", "🍎 manzana fruta", "🍌 banana", "🥗 ensalada verdura", "🍕 pizza", "🍝 pasta", "🍗 pollo carne", "🥩 carne", "🍚 arroz", "🥚 huevo", "🧀 queso", "🍪 galletita", "🍫 chocolate", "🍦 helado", "🍬 caramelo dulce", "🧃 jugo", "🍽️ comida almuerzo cena", "🥣 sopa"] },
+      { tema: "Transporte y calle", items: ["🚌 colectivo bondi bus", "🚕 taxi remis", "🚗 auto coche", "🚶 caminar", "🚲 bicicleta", "🚆 tren", "✈️ avión", "🛣️ ruta", "🚦 semáforo", "🛑 parar alto", "🅿️ estacionar", "🗺️ mapa", "📍 lugar ubicación"] },
+      { tema: "Trabajo, dinero y trámites", items: ["💼 trabajo maletín", "🏢 oficina edificio", "💵 dinero billete plata", "💳 tarjeta pagar", "🏦 banco", "🧾 factura cuenta", "📄 papel documento", "✍️ firmar escribir", "📝 nota", "🗓️ calendario fecha", "⏰ hora reloj", "📞 llamar teléfono"] },
+      { tema: "Familia y personas", items: ["👨 papá padre", "👩 mamá madre", "👧 hija nena", "👦 hijo nene", "👵 abuela", "👴 abuelo", "👶 bebé", "🧑 persona", "👥 familia", "🤝 ayuda ayudar", "❤️ amor", "🫂 abrazo", "👋 hola saludar", "🙏 gracias"] },
+      { tema: "Sentimientos y respuestas", items: ["😊 contento bien", "😢 triste llorar", "😠 enojo enojado", "😨 miedo asustado", "😴 cansado sueño", "😕 confundido", "😀 feliz alegría", "✅ sí ok", "❌ no", "🤔 pensar duda", "⛔ alto no quiero", "👍 bien dale", "👎 mal", "⏸️ pausa espera", "🙂 tranquilo calma"] },
+      { tema: "Naturaleza y clima", items: ["☀️ sol día", "🌙 luna noche", "⭐ estrella", "🌧️ lluvia", "❄️ nieve frío", "💨 viento", "🌳 árbol", "🌸 flor", "🐶 perro", "🐱 gato", "🐦 pájaro", "🐟 pez", "🌊 mar agua"] },
+      { tema: "Actividades y ocio", items: ["🎵 música canción", "📖 libro leer", "🎨 pintar dibujar", "⚽ pelota fútbol", "🏃 correr", "🎁 regalo", "🎂 cumpleaños torta", "🎉 fiesta", "📷 foto cámara", "🎮 juego jugar", "🛁 bañera", "🎬 película"] },
+      { tema: "Símbolos", items: ["⬅️ atrás volver", "➡️ siguiente adelante", "⬆️ arriba subir", "⬇️ abajo bajar", "➕ más", "➖ menos", "❓ pregunta", "❗ importante", "🔔 aviso alarma", "🔇 silencio", "🔒 cerrado", "🔓 abierto", "♻️ reciclar", "⚠️ cuidado"] }
+    ];
+    let libTema = null;
+
+    function renderLibraryTabs() {
+      const bar = $("libTabs");
+      bar.innerHTML = "";
+      const mk = (label, value) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cat-btn" + (libTema === value ? " active" : "");
+        b.textContent = label;
+        b.addEventListener("click", () => {
+          libTema = value;
+          renderLibraryTabs();
+          renderLibraryGrid();
+        });
+        bar.appendChild(b);
+      };
+      mk("Todos", null);
+      ICON_LIBRARY.forEach((g) => mk(g.tema, g.tema));
+    }
+
+    // Si el editor ya está abierto, pone el ícono ahí. Si no, abre un pictograma nuevo con ese ícono.
+    function pickLibraryIcon(icon) {
+      const editorOpen = $("editorModal").classList.contains("open");
+      $("libraryModal").classList.remove("open");
+      if (!editorOpen) openEditorModal(null);
+      $("tileIcon").value = icon;
+      draftPhotoDataUrl = null;
+      updateMediaPreview();
+    }
+
+    function renderLibraryGrid() {
+      const grid = $("libGrid");
+      grid.innerHTML = "";
+      const q = normalizeText($("libSearch").value);
+      ICON_LIBRARY.filter((g) => !libTema || g.tema === libTema).forEach((g) => {
+        g.items.forEach((entry) => {
+          const parts = entry.split(" ");
+          const icon = parts[0];
+          const words = parts.slice(1).join(" ");
+          const haystack = normalizeText(words + " " + g.tema);
+          if (q && !q.split(" ").every((w) => haystack.includes(w))) return;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = icon;
+          b.title = words;
+          b.addEventListener("click", () => pickLibraryIcon(icon));
+          grid.appendChild(b);
+        });
+      });
+      if (!grid.children.length) grid.innerHTML = `<span class="note-help">No hay íconos con esa palabra.</span>`;
+    }
+
+    function openLibraryModal() {
+      $("libSearch").value = "";
+      libTema = null;
+      renderLibraryTabs();
+      renderLibraryGrid();
+      $("libraryModal").classList.add("open");
+    }
+    $("openLibraryBtn").addEventListener("click", openLibraryModal);
+    $("openLibraryTopBtn").addEventListener("click", openLibraryModal);
+    [["voiceToggleBtn", "voicePanel"], ["aiToggleBtn", "aiPanel"]].forEach(([btnId, panelId]) => {
+      $(btnId).addEventListener("click", () => {
+        const panel = $(panelId);
+        panel.style.display = panel.style.display === "none" ? "" : "none";
+      });
+    });
+    $("libSearch").addEventListener("input", renderLibraryGrid);
+    $("closeLibraryBtn").addEventListener("click", () => $("libraryModal").classList.remove("open"));
+
     $("openNewModalBtn").addEventListener("click", () => openEditorModal(null));
     $("closeModalBtn").addEventListener("click", closeEditorModal);
     $("cancelModalBtn").addEventListener("click", closeEditorModal);
@@ -2166,10 +2282,10 @@
     $("testClearVoiceBtn").addEventListener("click", () => {
       settings.voiceURI = $("voiceSelect").value;
       settings.rate = Number($("voiceRate").value || 1);
-      speakClear("Hola, esta es la voz clara del sistema para Santi.");
+      speakClear("Hola, esta es la voz fluida del sistema para Santi.");
     });
 
-    $("saveAiConfigBtn").addEventListener("click", async () => {
+    async function saveSettingsFromPanels() {
       settings = {
         voiceURI: $("voiceSelect").value,
         rate: Number($("voiceRate").value || 1),
@@ -2179,7 +2295,9 @@
       };
       await saveMetaLocal({ settings });
       setStatus("Ajustes de voz e IA guardados", "ok");
-    });
+    }
+    $("saveAiConfigBtn").addEventListener("click", saveSettingsFromPanels);
+    $("saveVoiceBtn").addEventListener("click", saveSettingsFromPanels);
 
     $("speakBtn").addEventListener("click", speakFullPhrase);
 
@@ -2566,7 +2684,7 @@
       renderCategories();
       renderPhrase();
       renderGrid();
-      ["cloudBtn", "syncNowBtn", "historyBtn"].forEach((id) => { $(id).style.display = "none"; });
+      ["cloudBtn", "syncNowBtn", "historyBtn", "addAdultPackBtn"].forEach((id) => { $(id).style.display = "none"; });
       $("inviteEmail").closest(".box-card").style.display = "none";
       $("appVersion").textContent = "v" + APP_VERSION;
       const lastBackup = localReady ? await idbGetMeta("lastBackupAt") : null;
