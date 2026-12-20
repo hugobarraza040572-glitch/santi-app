@@ -708,7 +708,7 @@
 
     // ---------- Constantes ----------
     // Versión visible de la app. Subí este número en cada cambio publicado.
-    const APP_VERSION = "1.7.1";
+    const APP_VERSION = "1.7.2";
     const DB_NAME = "SantiAAC_Adulto_v1";
     // La versión 2 agrega almacenes nuevos. Ninguna versión borra almacenes existentes.
     const DB_VERSION = 2;
@@ -2154,6 +2154,9 @@
         });
       });
       if (newIds.length === 0) {
+        await saveMetaLocal();
+        renderCategories();
+        renderGrid();
         setStatus("La biblioteca ya está cargada como plantillas", "ok");
         return;
       }
@@ -2167,6 +2170,10 @@
       setStatus(`Se crearon ${newIds.length} plantillas. Completalas en Modo Familia (tocá la tarjeta punteada).`, "ok");
     }
     $("loadLibraryTemplatesBtn").addEventListener("click", addLibraryTemplates);
+    $("libAddTemplatesBtn").addEventListener("click", async () => {
+      $("libraryModal").classList.remove("open");
+      await addLibraryTemplates();
+    });
 
     function openLibraryModal() {
       $("libSearch").value = "";
@@ -2772,6 +2779,9 @@
       <input id="libSearch" type="search" placeholder="Buscar: casa, comer, médico, ayuda..." />
       <div id="libTabs" class="categories"></div>
       <div id="libGrid" class="lib-grid"></div>
+      <div class="btn-group" style="margin-top:12px;">
+        <button class="btn-speak" id="libAddTemplatesBtn" type="button">📚 Agregar categorías y plantillas</button>
+      </div>
     </div>
   </div>
 
